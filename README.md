@@ -2,6 +2,8 @@
 
 Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
 
+**Versión 0.1.0, en desarrollo.** Solo para Windows.
+
 Hecho con **Tauri v2**: backend en Rust (APIs nativas de Windows) e interfaz en React + TypeScript, con animaciones de resorte de [`motion`](https://motion.dev).
 
 > Proyecto independiente. No está afiliado a Apple, Microsoft, Spotify ni a ningún otro de los servicios o apps que se mencionan. Algunas funciones se inspiran en ideas de otros proyectos de escritorio (como Bloom), pero el código, los textos, los iconos y el diseño de este repositorio son propios.
@@ -50,7 +52,7 @@ Al **pasar el cursor** se expande con cinco pestañas:
 - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
 - **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
 
-Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba. En **pantalla completa** (juegos, vídeos, presentaciones) se aparta hacia arriba; al llevar el cursor al borde superior vuelve a aparecer.
+Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba. En **pantalla completa** (juegos, vídeos, presentaciones: ventanas sin barra de título que cubren todo el monitor) se aparta hacia arriba; al llevar el cursor al borde superior vuelve a aparecer. Una ventana maximizada normal no cuenta como pantalla completa.
 
 ### Dock
 
@@ -104,7 +106,8 @@ Cuando haya versiones, se descargará el instalador `.exe` desde la sección **R
 | Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `mareola.exe --settings` |
 | Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
 | Ver la letra | Island abierto → botón de letra junto a la canción |
-| Guardar un archivo en el Island | Arrastrarlo sobre la píldora |
+| Guardar archivos en el Island | Arrastrarlos sobre la píldora (uno o varios) |
+| Sacar un archivo del Island | Arrastrarlo desde la pestaña Archivos a cualquier app |
 | Abrir la app N del dock | `Win` + `1`…`9` |
 | Cerrar una ventana desde el dock | Clic central sobre su icono |
 | Salir | Icono de la bandeja → *Salir* (restaura la barra de Windows) |
@@ -117,9 +120,9 @@ Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `
 
 | Sección | Opciones |
 |---|---|
-| **General** | Tema, color de acento, estilo y forma del Island, estilo y forma del dock, animaciones, reloj de 24 h |
-| **Island** | Widgets de «Hoy» y ciudad del reloj mundial, visualizador, brillo ambiental, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, recordar archivos |
-| **Dock** | Ocultar la barra de Windows, modo fijo o auto-ocultar, atajos Win+número, varios monitores, vista previa, accesos rápidos, zona de estado |
+| **General** | Tema, color de acento, estilo y forma del Island, estilo y forma del dock, animaciones, abrir al iniciar Windows, volver a ver la bienvenida, reloj de 24 h |
+| **Island** | Visualizador y brillo ambiental, widgets de «Hoy» y ciudad del reloj mundial, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, avisos de dispositivos, nivel de batería baja, apartarse en pantalla completa, ciudad y unidad del clima, recordar archivos |
+| **Dock** | Ocultar la barra de Windows, modo (fijo, inteligente o auto-ocultar), atajos Win+número, dock en todos los monitores, solo las ventanas de cada monitor, vista previa, accesos rápidos, zona de estado |
 
 ---
 
@@ -233,10 +236,15 @@ src/
   dock/              Dock
   preview/           Tarjetas de vista previa de ventanas
   settings/          Ventana de ajustes
+  welcome/           Bienvenida de la primera vez
   shared/            Tema, ajustes y utilidades compartidas
 src-tauri/src/
   main.rs            Arranque, bandeja, docks por monitor, limpieza al salir
   settings.rs        Ajustes persistentes
+  paths.rs           Carpeta de datos (%APPDATA%\Mareola)
+  startup.rs         Abrir al iniciar Windows
+  session.rs         Restaurar la barra al apagar o cerrar sesión
+  foreground.rs      Ventana activa: pantalla completa y dock inteligente
   island.rs          Posición del Island y detección del cursor
   appbar.rs          Dock fijo (AppBar) o auto-ocultar, y vigilante de posición
   taskbar.rs         Ocultar/restaurar la barra de Windows (con recuperación tras un crash)
@@ -247,7 +255,9 @@ src-tauri/src/
   system.rs          Batería, CPU y RAM
   radios.rs          Wi-Fi y Bluetooth
   previews.rs        Miniaturas de ventanas (DWM)
-  shelf.rs           Archivos del Island (soltar y arrastrar)
+  shelf.rs           Archivos del Island (lista, abrir, arrastrar a otras apps)
+  shelf_drop.rs      Receptor propio de archivos soltados sobre el Island
+  devices.rs         Avisos de USB y de cambio de salida de audio
   extras.rs          Descargas, Documentos y Papelera
   hotkeys.rs         Win + 1…9 y teclas de volumen
   pins.rs            Apps ancladas
@@ -269,7 +279,7 @@ src-tauri/src/
 - **Iconos de la bandeja de otras apps** (junto al reloj): Windows no ofrece una forma pública de leerlos.
 - **Brillo de monitores externos**: necesita que el monitor tenga DDC/CI activado.
 - **Teclas de brillo (Fn)**: las gestiona el propio portátil; el aviso de brillo de Windows puede seguir apareciendo.
-- **Arrastrar desde el Island** funciona con archivos sueltos, de uno en uno.
+- **Archivos**: se pueden soltar varios a la vez (máximo 12 en la lista), pero **arrastrar desde el Island** a otra app funciona de uno en uno.
 - Probado sobre todo en **una pantalla a 1920×1080 y 125 %** de escala; varios monitores y otras escalas, menos.
 
 ---
