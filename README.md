@@ -21,6 +21,19 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
   - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos de vuelta** a cualquier app (Explorer, correo, chats). Clic para abrir, clic derecho para mostrarlos en su carpeta.
   - **Control**: volumen, silencio, **brillo** (pantalla del portátil por WMI y monitores externos por DDC/CI), Wi-Fi, Bluetooth, batería, CPU y RAM.
 
+### Animaciones
+- **Island**:
+  - Reloj con dígitos que ruedan.
+  - Rebote y destello al llegar una actividad.
+  - **Satélite**: una burbuja que se separa del Island cuando hay dos cosas a la vez (por ejemplo, una descarga mientras suena música, o la carátula girando mientras hay una actividad).
+  - Animación al conectar el cargador.
+  - Confeti al terminar un Pomodoro.
+  - Paneles que entran en cascada.
+- **Dock**:
+  - Entrada en cascada al arrancar y un reflejo que lo recorre.
+  - Brillo bajo la app activa que se desliza de un icono a otro.
+  - Botón de Inicio animado.
+
 ### Dock
 - Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
 - **Apps ancladas** que se abren aunque estén cerradas.
@@ -37,7 +50,7 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 ### Ajustes
 Se abren desde el engranaje del Island o desde el icono de la bandeja (*Ajustes…*):
 
-- **General**: tema oscuro, claro o automático, color de acento y reloj de 24 h.
+- **General**: tema oscuro, claro o automático, color de acento, **estilo del Island** (Clásico, Vidrio, Neón, Aurora), **estilo del Dock** (Vidrio, Sólido, Minimal, Neón), animaciones completas o reducidas, y reloj de 24 h.
 - **Island**: visualizador, brillo ambiental, indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, y recordar archivos.
 - **Dock**: ocultar la barra de Windows, modo, atajos Win+número, varios monitores, vista previa, accesos rápidos y zona de estado.
 

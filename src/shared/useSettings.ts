@@ -25,7 +25,13 @@ export interface Settings {
   dockAllMonitors: boolean;
   dockOwnWindows: boolean;
   dockStatus: boolean;
+  islandStyle: IslandStyle;
+  dockStyle: DockStyle;
+  motion: "full" | "reduced";
 }
+
+export type IslandStyle = "classic" | "glass" | "neon" | "aurora";
+export type DockStyle = "glass" | "solid" | "minimal" | "neon";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
@@ -49,6 +55,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dockAllMonitors: true,
   dockOwnWindows: true,
   dockStatus: true,
+  islandStyle: "classic",
+  dockStyle: "glass",
+  motion: "full",
 };
 
 function systemPrefersLight() {
@@ -60,6 +69,7 @@ function applyTheme(s: Settings) {
   const root = document.documentElement;
   const light = s.theme === "light" || (s.theme === "auto" && systemPrefersLight());
   root.dataset.theme = light ? "light" : "dark";
+  root.dataset.motion = s.motion;
   root.style.setProperty("--accent", s.accent);
 }
 

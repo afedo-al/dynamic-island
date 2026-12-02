@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Activity } from "../shared/types";
+import type { Activity, MediaState } from "../shared/types";
+import { Burst, RollingText, useArrivalPulse, useChargingFlash } from "./effects";
 import { useTauriEvent } from "../shared/useTauriEvent";
 import { useAmbientColor } from "../shared/useAmbientColor";
 import { useSettings } from "../shared/useSettings";
@@ -14,17 +15,19 @@ import { CalendarPanel } from "./panels/CalendarPanel";
 import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
 
-type Mode = "compact" | "music" | "active" | "hud" | "expanded";
+type Mode = "compact" | "music" | "active" | "hud" | "charging" | "expanded";
 type Tab = "now" | "calendar" | "files" | "control";
 
 const TOP = 6;
 const EXPANDED_W = 440;
+const SAT_GAP = 8;
 const CHROME_H = 14 + 32 + 12 + 16; // padding + pestañas + separación + padding
 const PILLS: Record<Exclude<Mode, "expanded">, { w: number; h: number }> = {
   compact: { w: 196, h: 34 },
   music: { w: 290, h: 38 },
   active: { w: 320, h: 40 },
   hud: { w: 250, h: 38 },
+  charging: { w: 236, h: 38 },
 };
 
 // Física de resorte para la morfología.
@@ -111,21 +114,41 @@ export function Island() {
     [pomodoro, external],
   );
   const top = activities[0];
+  const pulse = useArrivalPulse(activities);
+  const chargingFlash = useChargingFlash(system);
 
-  // Orden de importancia: abierto > volumen > actividad urgente > música > actividad > reposo.
+  // Orden de importancia: abierto > volumen/brillo > cargador > actividad urgente
+  // > música > actividad > reposo.
   const urgent = top && (top.priority ?? 0) > 0;
   const mode: Mode =
     hover || shelf.dragging
       ? "expanded"
       : hud
         ? "hud"
-        : urgent
-          ? "active"
-          : media?.playing
-            ? "music"
-            : top
-              ? "active"
-              : "compact";
+        : chargingFlash && system?.battery
+          ? "charging"
+          : urgent
+            ? "active"
+            : media?.playing
+              ? "music"
+              : top
+                ? "active"
+                : "compact";
+
+  // Satélite: si hay dos cosas a la vez, la segunda sale en una burbuja al lado.
+  const satellite: { kind: "activity"; activity: Activity } | { kind: "media"; media: MediaState } | null =
+    mode === "music" && top
+      ? { kind: "activity", activity: top }
+      : mode === "active" && media?.playing
+        ? { kind: "media", media }
+        : null;
+
+  // Rebote al llegar algo nuevo (además del destello).
+  const [pillRef, animatePill] = useAnimate();
+  useEffect(() => {
+    if (!pulse || !pillRef.current || settings.motion === "reduced") return;
+    animatePill(pillRef.current, { scale: [1, 1.07, 0.97, 1.01, 1] }, { duration: 0.6, ease: "easeOut" });
+  }, [pulse, animatePill, pillRef, settings.motion]);
 
   const size = useMemo(() => {
     if (mode === "compact") return { w: PILLS.compact.w + (weather ? 52 : 0), h: PILLS.compact.h, r: PILLS.compact.h / 2 };
@@ -146,31 +169,62 @@ export function Island() {
     return { w: EXPANDED_W, h: CHROME_H + content, r: 32 };
   }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging]);
 
-  // Le dice al backend qué zona de la ventana debe capturar el mouse.
+  // Le dice al backend qué zona de la ventana debe capturar el mouse
+  // (la píldora y, si está, el satélite a su derecha).
+  const satExtra = satellite ? SAT_GAP + size.h : 0;
   useEffect(() => {
     const margin = 8;
     invoke("set_island_hit_rect", {
       x: (window.innerWidth - size.w) / 2 - margin,
       y: 0,
-      width: size.w + margin * 2,
+      width: size.w + satExtra + margin * 2,
       height: TOP + size.h + margin,
     }).catch(() => {});
-  }, [size.w, size.h]);
+  }, [size.w, size.h, satExtra]);
 
   const time = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !settings.clock24 });
   const glowing = settings.ambient && (mode === "music" || (mode === "expanded" && tab === "now" && !!media));
   const wx = weather && weatherInfo(weather.code, weather.isDay);
 
+  const style = settings.islandStyle;
+
   return (
-    <div className="stage" style={{ "--ambient": ambient } as CSSProperties}>
+    <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
+    <div className="stage" data-style={style} style={{ "--ambient": ambient } as CSSProperties}>
       <motion.div
-        className={`pill shine ${glowing ? "glowing" : ""} ${shelf.dragging ? "dropping" : ""}`}
+        ref={pillRef}
+        className={[
+          "pill shine",
+          glowing && "glowing",
+          shelf.dragging && "dropping",
+          mode === "charging" && "is-charging",
+          style === "neon" && "neon-edge",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         style={{ top: TOP }}
         initial={false}
         animate={{ width: size.w, height: size.h, borderRadius: size.r }}
         transition={morph}
       >
+        {style === "aurora" && (
+          <div className="aurora" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
         {glowing && media?.artwork && <div className="ambient-wash" />}
+        {pulse && (
+          <motion.div
+            key={pulse.n}
+            className="shimmer"
+            style={{ "--flash": pulse.color } as CSSProperties}
+            initial={{ x: "-100%" }}
+            animate={{ x: "100%" }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
+          />
+        )}
         <AnimatePresence mode="popLayout" initial={false}>
           {mode === "compact" && (
             <motion.div key="compact" className="row compact" {...fade}>
@@ -180,7 +234,7 @@ export function Island() {
                   {weather.temp}°
                 </span>
               )}
-              <span className="time">{time}</span>
+              <RollingText className="time" text={time} />
               {system?.battery ? (
                 <span className={`battery ${system.battery.percent <= 20 && !system.battery.charging ? "low" : ""}`}>
                   <BatteryIcon {...system.battery} />
@@ -207,6 +261,34 @@ export function Island() {
             </motion.div>
           )}
 
+          {mode === "charging" && system?.battery && (
+            <motion.div key="charging" className="row charging" {...fade}>
+              <span className="charge-cell">
+                <motion.span
+                  className="charge-liquid"
+                  initial={{ width: 0 }}
+                  animate={{ width: `calc(${system.battery.percent}% - 4px)` }}
+                  transition={{ type: "spring", stiffness: 120, damping: 18, delay: 0.15 }}
+                />
+              </span>
+              <span className="charge-text">
+                Cargando<small>{system.battery.percent}%</small>
+              </span>
+              <motion.svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="var(--ok)"
+                initial={{ scale: 0, rotate: -40 }}
+                animate={{ scale: [0, 1.3, 1], rotate: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                aria-hidden="true"
+              >
+                <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+              </motion.svg>
+            </motion.div>
+          )}
+
           {mode === "music" && media && (
             <motion.div key="music" className="row" {...fade}>
               <MediaCompact media={media} levels={settings.visualizer ? levels : null} />
@@ -215,7 +297,8 @@ export function Island() {
 
           {mode === "active" && top && (
             <motion.div key={`active-${top.id}`} className="row" {...fade}>
-              <ActivityIcon activity={top} />
+              {top.id === "pomodoro-done" && <Burst />}
+              <ActivityIcon activity={top} live={top.progress !== undefined} />
               <span className="title">{top.title}</span>
               {top.progress !== undefined && <ProgressRing value={top.progress} color={top.accent} />}
               {activities.length > 1 && <span className="count">+{activities.length - 1}</span>}
@@ -264,7 +347,86 @@ export function Island() {
           )}
         </AnimatePresence>
       </motion.div>
+
+      <AnimatePresence>
+        {satellite && (
+          <Satellite
+            key={satellite.kind}
+            satellite={satellite}
+            offset={size.w / 2 + SAT_GAP}
+            size={size.h}
+            neon={style === "neon"}
+          />
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
+  );
+}
+
+/**
+ * Burbuja que se desprende del Island cuando hay una segunda cosa en curso:
+ * una actividad (con su anillo de progreso) o la música (carátula girando).
+ */
+function Satellite({
+  satellite,
+  offset,
+  size,
+  neon,
+}: {
+  satellite: { kind: "activity"; activity: Activity } | { kind: "media"; media: MediaState };
+  offset: number;
+  size: number;
+  neon: boolean;
+}) {
+  const r = size / 2 - 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <motion.div
+      className={`satellite shine ${neon ? "neon-edge" : ""}`}
+      style={{ top: TOP, left: "50%", width: size, height: size, borderRadius: size / 2 }}
+      initial={{ x: offset - size * 0.9, scale: 0.3, opacity: 0 }}
+      animate={{ x: offset, scale: 1, opacity: 1 }}
+      exit={{ x: offset - size * 0.9, scale: 0.3, opacity: 0 }}
+      transition={morph}
+    >
+      {satellite.kind === "media" ? (
+        satellite.media.artwork ? (
+          <motion.img
+            src={satellite.media.artwork}
+            alt=""
+            animate={{ rotate: 360 }}
+            transition={{ duration: 8, ease: "linear", repeat: Infinity }}
+          />
+        ) : (
+          <span className="sat-icon">♪</span>
+        )
+      ) : (
+        <>
+          <span className="sat-icon" style={{ color: satellite.activity.accent ?? "var(--accent)" }}>
+            {satellite.activity.icon ?? satellite.activity.title.charAt(0).toUpperCase()}
+          </span>
+          {satellite.activity.progress !== undefined && (
+            <svg className="ring" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(127 127 127 / 0.25)" strokeWidth="2.5" />
+              <motion.circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke={satellite.activity.accent ?? "var(--accent)"}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={c}
+                animate={{ strokeDashoffset: c * (1 - satellite.activity.progress) }}
+                transition={morph}
+                transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              />
+            </svg>
+          )}
+        </>
+      )}
+    </motion.div>
   );
 }
 
@@ -362,11 +524,11 @@ function NowPanel({
   );
 }
 
-function ActivityIcon({ activity }: { activity: Activity }) {
+function ActivityIcon({ activity, live = false }: { activity: Activity; live?: boolean }) {
   const accent = activity.accent ?? "var(--accent)";
   return (
     <span
-      className="icon"
+      className={`icon ${live ? "live" : ""}`}
       style={{
         background: `color-mix(in srgb, ${accent} 22%, transparent)`,
         color: accent,

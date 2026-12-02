@@ -44,6 +44,12 @@ pub struct Settings {
     pub dock_own_windows: bool,
     /// Zona de estado (Wi-Fi, volumen, batería, reloj) al final del dock.
     pub dock_status: bool,
+    /// "classic" | "glass" | "neon" | "aurora"
+    pub island_style: String,
+    /// "glass" | "solid" | "minimal" | "neon"
+    pub dock_style: String,
+    /// "full" | "reduced"
+    pub motion: String,
 }
 
 impl Default for Settings {
@@ -70,6 +76,9 @@ impl Default for Settings {
             dock_all_monitors: true,
             dock_own_windows: true,
             dock_status: true,
+            island_style: "classic".into(),
+            dock_style: "glass".into(),
+            motion: "full".into(),
         }
     }
 }
@@ -94,6 +103,15 @@ impl Settings {
         }
         if !["c", "f"].contains(&self.temp_unit.as_str()) {
             self.temp_unit = d.temp_unit;
+        }
+        if !["classic", "glass", "neon", "aurora"].contains(&self.island_style.as_str()) {
+            self.island_style = d.island_style;
+        }
+        if !["glass", "solid", "minimal", "neon"].contains(&self.dock_style.as_str()) {
+            self.dock_style = d.dock_style;
+        }
+        if !["full", "reduced"].contains(&self.motion.as_str()) {
+            self.motion = d.motion;
         }
         self.weather_city = self.weather_city.chars().take(80).collect();
         self.weather_lat = self.weather_lat.filter(|v| v.is_finite() && v.abs() <= 90.0);

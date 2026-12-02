@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   AnimatePresence,
+  MotionConfig,
   motion,
   useMotionValue,
   useSpring,
@@ -151,25 +152,34 @@ export function Dock() {
     if (item) openItem(item);
   });
 
+  // Al arrancar, los iconos entran en cascada; después, sin retraso.
+  const [cascade, setCascade] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setCascade(false), 1800);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const togglePin = (item: Item) => {
     if (item.pinned) savePinned(pinned.filter((p) => keyOf(p.path) !== item.key));
     else savePinned([...pinned, { path: item.path, name: item.name, icon: item.icon }]);
   };
 
   return (
-    <div className="dock-stage">
+    <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
+    <div className="dock-stage" data-style={settings.dockStyle}>
       <motion.div
-        className="dock shine"
+        className={`dock shine ${settings.dockStyle === "neon" ? "neon-edge" : ""}`}
         layout
-        initial={false}
-        animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0 }}
+        initial={{ y: 40, opacity: 0, scale: 0.96 }}
+        animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0, scale: 1 }}
         transition={spring}
         onMouseMove={(e) => mouseX.set(e.clientX)}
         onMouseLeave={() => mouseX.set(Infinity)}
       >
+        {settings.dockStyle !== "minimal" && <span className="dock-sheen" key={visible ? "on" : "off"} />}
         <StartButton mouseX={mouseX} />
         <span className="separator" />
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={true}>
           {items.map((item, i) => [
             i === firstUnpinned && firstUnpinned > 0 && <motion.span layout key="sep-pinned" className="separator" />,
             <DockItem
@@ -177,6 +187,7 @@ export function Dock() {
               item={item}
               mouseX={mouseX}
               previews={settings.dockPreviews}
+              delay={cascade ? 0.15 + i * 0.035 : 0}
               onTogglePin={() => togglePin(item)}
             />,
           ])}
@@ -189,6 +200,7 @@ export function Dock() {
         </AnimatePresence>
       </motion.div>
     </div>
+    </MotionConfig>
   );
 }
 
@@ -328,11 +340,13 @@ function DockItem({
   item,
   mouseX,
   previews,
+  delay,
   onTogglePin,
 }: {
   item: Item;
   mouseX: MotionValue<number>;
   previews: boolean;
+  delay: number;
   onTogglePin: () => void;
 }) {
   const { ref, size } = useMagnify(mouseX);
@@ -420,12 +434,13 @@ function DockItem({
       onContextMenu={onContextMenu}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       style={{ width: size, height: size }}
-      initial={{ opacity: 0, scale: 0.3, y: 12 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
+      initial={{ opacity: 0, scale: 0.3, y: 16 }}
+      animate={{ opacity: 1, scale: 1, y: 0, transition: { ...spring, delay } }}
       exit={{ opacity: 0, scale: 0.3, y: 12 }}
       whileTap={{ scale: 0.88 }}
       transition={spring}
     >
+      {active && <motion.span layoutId={`active-glow-${DOCK_LABEL}`} className="active-glow" transition={spring} />}
       <motion.span
         key={bounce}
         className="item-icon"

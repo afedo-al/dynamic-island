@@ -1083,3 +1083,277 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* =====================================================================
+   Estilos del Island (Ajustes → General → Estilo del Island)
+   ===================================================================== */
+
+/* Vidrio: translúcido con un velo de luz y borde más marcado. */
+.stage[data-style="glass"] .pill {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.02) 45%),
+    rgb(18 18 24 / 0.72);
+  box-shadow:
+    var(--shadow-float),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+:root[data-theme="light"] .stage[data-style="glass"] .pill {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.55) 45%),
+    rgb(240 240 246 / 0.72);
+}
+
+/* Neón: negro con un borde de color que gira. */
+.stage[data-style="neon"] .pill {
+  background: #050508;
+  box-shadow:
+    var(--shadow-float),
+    0 0 22px -6px var(--accent);
+}
+
+/* Aurora: luces de color que se mueven despacio dentro de la píldora. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aurora span {
+  position: absolute;
+  width: 70%;
+  height: 160%;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.5;
+  mix-blend-mode: screen;
+}
+
+.aurora span:nth-child(1) {
+  left: -20%;
+  top: -40%;
+  background: var(--accent);
+  animation: drift-a 9s ease-in-out infinite alternate;
+}
+
+.aurora span:nth-child(2) {
+  right: -25%;
+  top: -30%;
+  background: var(--accent-2);
+  animation: drift-b 11s ease-in-out infinite alternate;
+}
+
+.aurora span:nth-child(3) {
+  left: 25%;
+  bottom: -90%;
+  background: var(--ambient);
+  animation: drift-c 13s ease-in-out infinite alternate;
+}
+
+@keyframes drift-a {
+  to { transform: translate(40%, 20%) scale(1.2); }
+}
+
+@keyframes drift-b {
+  to { transform: translate(-45%, 25%) scale(0.85); }
+}
+
+@keyframes drift-c {
+  to { transform: translate(-30%, -35%) scale(1.15); }
+}
+
+/* =====================================================================
+   Animaciones
+   ===================================================================== */
+
+/* Reloj con dígitos que ruedan al cambiar. */
+.roll {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll-char {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+
+.roll-char > span {
+  display: block;
+}
+
+/* Destello que cruza la píldora cuando llega algo nuevo. */
+.shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--flash, #fff) 35%, transparent) 50%,
+    transparent 70%
+  );
+}
+
+/* Satélite: burbuja que se separa del Island con una segunda actividad. */
+.satellite {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.stage[data-style="glass"] .satellite {
+  background: rgb(18 18 24 / 0.72);
+}
+
+.satellite img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.satellite .sat-icon {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.satellite .ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Cargando: batería con líquido que sube y una ola encima. */
+.row.charging {
+  gap: 12px;
+  padding: 0 16px 0 12px;
+}
+
+.charge-cell {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 70%, transparent);
+  overflow: hidden;
+}
+
+.charge-cell::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 5px;
+  width: 3px;
+  height: 8px;
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--ok) 70%, transparent);
+}
+
+.charge-liquid {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #059669, var(--ok));
+  overflow: hidden;
+}
+
+.charge-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: charge-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes charge-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.charge-text {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.charge-text small {
+  margin-left: 6px;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.pill.is-charging {
+  box-shadow:
+    var(--shadow-float),
+    0 0 26px -6px var(--ok);
+}
+
+/* Confeti al terminar un Pomodoro. */
+.burst {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.burst span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+}
+
+/* Paneles: su contenido entra en cascada. */
+.panel > *,
+.control-panel > *,
+.calendar-panel > *,
+.files > * {
+  animation: rise 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.panel > *:nth-child(2),
+.control-panel > *:nth-child(2),
+.calendar-panel > *:nth-child(2),
+.files > *:nth-child(2) { animation-delay: 45ms; }
+
+.panel > *:nth-child(3),
+.control-panel > *:nth-child(3) { animation-delay: 90ms; }
+
+.control-panel > *:nth-child(4) { animation-delay: 135ms; }
+
+.tiles > * { animation: rise 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tiles > *:nth-child(2) { animation-delay: 140ms; }
+.tiles > *:nth-child(3) { animation-delay: 180ms; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* El icono de la actividad "respira" mientras tiene progreso. */
+.row .icon.live {
+  animation: breathe 2.2s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% { transform: scale(1.08); }
+}

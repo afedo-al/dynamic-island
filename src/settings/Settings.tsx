@@ -85,12 +85,98 @@ function General({ s, update }: Props) {
           </div>
         </Row>
       </Group>
+      <Group title="Estilo del Island">
+        <StylePicker
+          value={s.islandStyle}
+          onChange={(islandStyle) => update({ islandStyle })}
+          options={[
+            ["classic", "Clásico", "Negro puro, como una muesca"],
+            ["glass", "Vidrio", "Translúcido con brillo"],
+            ["neon", "Neón", "Borde de color que gira"],
+            ["aurora", "Aurora", "Luces que se mueven"],
+          ]}
+          kind="island"
+        />
+      </Group>
+      <Group title="Estilo del Dock">
+        <StylePicker
+          value={s.dockStyle}
+          onChange={(dockStyle) => update({ dockStyle })}
+          options={[
+            ["glass", "Vidrio", "Oscuro translúcido"],
+            ["solid", "Sólido", "Opaco, más contraste"],
+            ["minimal", "Minimal", "Solo iconos"],
+            ["neon", "Neón", "Borde de color que gira"],
+          ]}
+          kind="dock"
+        />
+      </Group>
+      <Group title="Movimiento">
+        <Row label="Animaciones" hint="Reducidas: sin rebotes, giros ni destellos.">
+          <Segmented
+            value={s.motion}
+            options={[["full", "Completas"], ["reduced", "Reducidas"]]}
+            onChange={(motion) => update({ motion })}
+          />
+        </Row>
+      </Group>
       <Group title="Reloj">
         <Row label="Formato de 24 horas">
           <Toggle on={s.clock24} onChange={(clock24) => update({ clock24 })} />
         </Row>
       </Group>
     </>
+  );
+}
+
+/** Tarjetas con una miniatura animada de cada estilo. */
+function StylePicker<T extends string>({
+  value,
+  onChange,
+  options,
+  kind,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: [T, string, string][];
+  kind: "island" | "dock";
+}) {
+  return (
+    <div className="style-grid" role="radiogroup">
+      {options.map(([id, label, hint]) => (
+        <button
+          key={id}
+          role="radio"
+          aria-checked={value === id}
+          className={`style-card ${value === id ? "on" : ""}`}
+          onClick={() => onChange(id)}
+        >
+          <span className={`mini ${kind}`} data-style={id}>
+            {kind === "island" ? (
+              <span className={`mini-pill ${id === "neon" ? "neon-edge" : ""}`}>
+                {id === "aurora" && (
+                  <span className="mini-aurora">
+                    <span />
+                    <span />
+                  </span>
+                )}
+                <span className="mini-dot" />
+                <span className="mini-line" />
+              </span>
+            ) : (
+              <span className={`mini-dock ${id === "neon" ? "neon-edge" : ""}`}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span key={i} className="mini-icon" style={{ animationDelay: `${i * 0.12}s` }} />
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="style-label">{label}</span>
+          <span className="style-hint">{hint}</span>
+          {value === id && <motion.span layoutId={`style-check-${kind}`} className="style-check">✓</motion.span>}
+        </button>
+      ))}
+    </div>
   );
 }
 
