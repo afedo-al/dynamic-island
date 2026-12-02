@@ -18,6 +18,7 @@ import { FilesPanel } from "./panels/FilesPanel";
 import { TodayPanel, todayHeight } from "./panels/TodayPanel";
 import { useTasks } from "./useTasks";
 import { SkyScene } from "./SkyScene";
+import { TabScene } from "./TabScene";
 
 type Mode = "compact" | "music" | "active" | "hud" | "charging" | "expanded";
 type Tab = "today" | "now" | "calendar" | "files" | "control";
@@ -168,14 +169,14 @@ export function Island() {
     const actionRows = (list: Activity[]) => list.reduce((n, a) => n + (a.actions?.length ? 34 : 0), 0);
     let content: number;
     if (tab === "today") content = todayHeight(tasks, addingTask);
-    else if (tab === "calendar") content = 206;
+    else if (tab === "calendar") content = 224;
     else if (tab === "control") content = 206; // volumen + brillo + mosaicos + medidores
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
     else if (media) {
       // Con la letra abierta solo cabe una actividad debajo.
       const shown = activities.slice(0, showLyrics ? 1 : 2);
-      content = 132 + (showLyrics ? 110 : 0) + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
+      content = 156 + (showLyrics ? 110 : 0) + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
     } else {
       const shown = activities.slice(0, 3);
       content = 48 + (shown.length ? shown.length * 46 + actionRows(shown) : 40);
@@ -240,7 +241,8 @@ export function Island() {
           mode === "charging" && "is-charging",
           style === "neon" && "neon-edge",
           style === "holo" && "holo-edge",
-          mode === "expanded" && tab === "today" && "sky-mode",
+          mode === "expanded" && "sky-mode",
+          mode === "expanded" && `scene-${tab}`,
         ]
           .filter(Boolean)
           .join(" ")}
@@ -266,9 +268,20 @@ export function Island() {
         )}
         {glowing && media?.artwork && <div className="ambient-wash" />}
         <AnimatePresence>
-          {mode === "expanded" && tab === "today" && (
-            <motion.div key="sky" className="sky-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-              <SkyScene now={now} weather={weather} />
+          {mode === "expanded" && (
+            <motion.div
+              key={`scene-${tab}`}
+              className="sky-wrap"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.45 }}
+            >
+              {tab === "today" ? (
+                <SkyScene now={now} weather={weather} />
+              ) : (
+                <TabScene tab={tab} media={media} pomodoro={pomodoro} dragging={shelf.dragging} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>
