@@ -1,0 +1,331 @@
+//! Lectura y control de las ventanas abiertas (lo que muestra el dock).
+
+use std::collections::HashMap;
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::{Mutex, OnceLock};
+
+use base64::Engine;
+use serde::Serialize;
+use windows::core::{BOOL, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::Win32::Graphics::Gdi::{
+    DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
+    BI_RGB, DIB_RGB_COLORS, HBITMAP,
+};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+    VK_LWIN,
+};
+use windows::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetClassLongPtrW, GetIconInfo, GetWindow, GetWindowLongPtrW,
+    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
+    IsWindowVisible, PostMessageW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow,
+    GCLP_HICON, GCLP_HICONSM, GWL_EXSTYLE, GW_OWNER, HICON, ICONINFO, ICON_BIG, ICON_SMALL,
+    ICON_SMALL2, SMTO_ABORTIFHUNG, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, WM_GETICON,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+};
+
+#[derive(Serialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowInfo {
+    pub hwnd: i64,
+    pub title: String,
+    pub exe: String,
+    pub app_name: String,
+    pub icon: Option<String>,
+    pub active: bool,
+    pub minimized: bool,
+}
+
+/// Última ventana en primer plano que no es nuestra (la actualiza window_watcher).
+pub static LAST_FOREGROUND: AtomicIsize = AtomicIsize::new(0);
+
+/// Iconos ya convertidos a PNG, por ruta del ejecutable.
+fn icon_cache() -> &'static Mutex<HashMap<String, Option<String>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn hwnd_from(raw: i64) -> HWND {
+    HWND(raw as isize as *mut c_void)
+}
+
+pub fn enumerate() -> Vec<WindowInfo> {
+    let mut hwnds: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(collect), LPARAM(&mut hwnds as *mut Vec<HWND> as isize));
+    }
+    let own_pid = std::process::id();
+    let fg = LAST_FOREGROUND.load(Ordering::Relaxed);
+    hwnds
+        .into_iter()
+        .filter_map(|h| unsafe { describe(h, own_pid, fg) })
+        .collect()
+}
+
+unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
+    let list = &mut *(lparam.0 as *mut Vec<HWND>);
+    list.push(hwnd);
+    BOOL(1)
+}
+
+/// Mismas reglas que usa la barra de tareas para decidir qué ventanas mostrar.
+unsafe fn is_taskbar_window(h: HWND) -> bool {
+    if !IsWindowVisible(h).as_bool() {
+        return false;
+    }
+    let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+    if ex & WS_EX_TOOLWINDOW.0 != 0 {
+        return false;
+    }
+    let owned = GetWindow(h, GW_OWNER).map(|o| !o.is_invalid()).unwrap_or(false);
+    if owned && ex & WS_EX_APPWINDOW.0 == 0 {
+        return false;
+    }
+    // Ventanas "ocultas" de UWP o de otros escritorios virtuales.
+    let mut cloaked: u32 = 0;
+    let _ = DwmGetWindowAttribute(
+        h,
+        DWMWA_CLOAKED,
+        &mut cloaked as *mut u32 as *mut c_void,
+        std::mem::size_of::<u32>() as u32,
+    );
+    if cloaked != 0 {
+        return false;
+    }
+    GetWindowTextLengthW(h) > 0
+}
+
+unsafe fn describe(h: HWND, own_pid: u32, fg: isize) -> Option<WindowInfo> {
+    if !is_taskbar_window(h) {
+        return None;
+    }
+    let mut pid = 0u32;
+    GetWindowThreadProcessId(h, Some(&mut pid));
+    if pid == own_pid {
+        return None;
+    }
+    let exe = exe_path(pid);
+    let app_name = std::path::Path::new(&exe)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Some(WindowInfo {
+        hwnd: h.0 as isize as i64,
+        title: window_title(h),
+        icon: cached_icon(h, &exe),
+        exe,
+        app_name,
+        active: h.0 as isize == fg,
+        minimized: IsIconic(h).as_bool(),
+    })
+}
+
+unsafe fn window_title(h: HWND) -> String {
+    let len = GetWindowTextLengthW(h).max(0) as usize;
+    let mut buf = vec![0u16; len + 1];
+    let n = GetWindowTextW(h, &mut buf).max(0) as usize;
+    String::from_utf16_lossy(&buf[..n])
+}
+
+unsafe fn exe_path(pid: u32) -> String {
+    let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+        return String::new();
+    };
+    let mut buf = [0u16; 1024];
+    let mut size = buf.len() as u32;
+    let ok = QueryFullProcessImageNameW(
+        process,
+        PROCESS_NAME_WIN32,
+        PWSTR(buf.as_mut_ptr()),
+        &mut size,
+    )
+    .is_ok();
+    let _ = CloseHandle(process);
+    if ok {
+        String::from_utf16_lossy(&buf[..size as usize])
+    } else {
+        String::new()
+    }
+}
+
+unsafe fn cached_icon(h: HWND, exe: &str) -> Option<String> {
+    // Las apps UWP comparten ejecutable (ApplicationFrameHost), así que van por ventana.
+    let key = if exe.is_empty() || exe.to_lowercase().ends_with("applicationframehost.exe") {
+        format!("hwnd:{}", h.0 as isize)
+    } else {
+        exe.to_string()
+    };
+    if let Some(hit) = icon_cache().lock().ok()?.get(&key) {
+        return hit.clone();
+    }
+    let icon = window_icon(h).and_then(|i| hicon_to_data_url(i));
+    // No guardar fallos: algunas ventanas aún no tienen icono al crearse.
+    if icon.is_some() {
+        icon_cache().lock().ok()?.insert(key, icon.clone());
+    }
+    icon
+}
+
+unsafe fn window_icon(h: HWND) -> Option<HICON> {
+    for kind in [ICON_BIG, ICON_SMALL2, ICON_SMALL] {
+        let mut res: usize = 0;
+        SendMessageTimeoutW(
+            h,
+            WM_GETICON,
+            WPARAM(kind as usize),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG,
+            50,
+            Some(&mut res),
+        );
+        if res != 0 {
+            return Some(HICON(res as *mut c_void));
+        }
+    }
+    for idx in [GCLP_HICON, GCLP_HICONSM] {
+        let c = GetClassLongPtrW(h, idx);
+        if c != 0 {
+            return Some(HICON(c as *mut c_void));
+        }
+    }
+    None
+}
+
+unsafe fn hicon_to_data_url(icon: HICON) -> Option<String> {
+    let mut info = ICONINFO::default();
+    GetIconInfo(icon, &mut info).ok()?;
+    let result = if info.hbmColor.is_invalid() {
+        None
+    } else {
+        bitmap_to_png(info.hbmColor)
+    };
+    // GetIconInfo crea copias de los bitmaps: hay que liberarlas.
+    if !info.hbmColor.is_invalid() {
+        let _ = DeleteObject(info.hbmColor.into());
+    }
+    if !info.hbmMask.is_invalid() {
+        let _ = DeleteObject(info.hbmMask.into());
+    }
+    result
+}
+
+unsafe fn bitmap_to_png(bmp: HBITMAP) -> Option<String> {
+    let mut meta = BITMAP::default();
+    let got = GetObjectW(
+        bmp.into(),
+        std::mem::size_of::<BITMAP>() as i32,
+        Some(&mut meta as *mut BITMAP as *mut c_void),
+    );
+    let (w, h) = (meta.bmWidth, meta.bmHeight);
+    if got == 0 || w <= 0 || h <= 0 || w > 256 || h > 256 {
+        return None;
+    }
+    let mut bi = BITMAPINFO::default();
+    bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h; // de arriba hacia abajo
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB.0;
+
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    let hdc = GetDC(None);
+    let lines = GetDIBits(
+        hdc,
+        bmp,
+        0,
+        h as u32,
+        Some(px.as_mut_ptr() as *mut c_void),
+        &mut bi,
+        DIB_RGB_COLORS,
+    );
+    ReleaseDC(None, hdc);
+    if lines == 0 {
+        return None;
+    }
+    // BGRA -> RGBA. Los iconos viejos no traen alfa: se vuelven opacos.
+    let has_alpha = px.chunks_exact(4).any(|p| p[3] != 0);
+    for p in px.chunks_exact_mut(4) {
+        p.swap(0, 2);
+        if !has_alpha {
+            p[3] = 255;
+        }
+    }
+    encode_png(&px, w as u32, h as u32)
+}
+
+fn encode_png(rgba: &[u8], w: u32, h: u32) -> Option<String> {
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, w, h);
+        enc.set_color(png::ColorType::Rgba);
+        enc.set_depth(png::BitDepth::Eight);
+        let mut writer = enc.write_header().ok()?;
+        writer.write_image_data(rgba).ok()?;
+    }
+    Some(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(out)
+    ))
+}
+
+// ---- Comandos que llama el frontend ----
+
+#[tauri::command]
+pub async fn list_windows() -> Vec<WindowInfo> {
+    enumerate()
+}
+
+/// Clic en el dock: restaura si está minimizada, minimiza si ya está al frente,
+/// o la trae al frente en cualquier otro caso.
+#[tauri::command]
+pub async fn activate_window(hwnd: i64) {
+    let h = hwnd_from(hwnd);
+    unsafe {
+        if !IsWindow(Some(h)).as_bool() {
+            return;
+        }
+        if IsIconic(h).as_bool() {
+            let _ = ShowWindow(h, SW_RESTORE);
+            let _ = SetForegroundWindow(h);
+        } else if LAST_FOREGROUND.load(Ordering::Relaxed) == hwnd as isize {
+            let _ = ShowWindow(h, SW_MINIMIZE);
+        } else {
+            let _ = SetForegroundWindow(h);
+        }
+    }
+}
+
+/// Abre el menú Inicio simulando la tecla Windows (sin la barra nativa no hay botón).
+#[tauri::command]
+pub async fn open_start_menu() {
+    let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VK_LWIN,
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    let inputs = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
+    unsafe {
+        SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+    }
+}
+
+#[tauri::command]
+pub async fn close_window(hwnd: i64) {
+    unsafe {
+        let _ = PostMessageW(Some(hwnd_from(hwnd)), WM_CLOSE, WPARAM(0), LPARAM(0));
+    }
+}
