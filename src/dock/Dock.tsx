@@ -168,7 +168,7 @@ export function Dock() {
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
     <div className="dock-stage" data-style={settings.dockStyle}>
       <motion.div
-        className={`dock shine ${settings.dockStyle === "neon" ? "neon-edge" : ""}`}
+        className={`dock shine ${settings.dockStyle === "neon" ? "neon-edge" : settings.dockStyle === "holo" ? "holo-edge" : ""}`}
         layout
         initial={{ y: 40, opacity: 0, scale: 0.96 }}
         animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0, scale: 1 }}

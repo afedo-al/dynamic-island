@@ -1,0 +1,134 @@
+import { useEffect, useState } from "react";
+import type { MediaState } from "../shared/types";
+
+/**
+ * Letras desde LRCLIB (https://lrclib.net): base abierta, gratuita y sin
+ * cuenta. Solo se envían título, artista, álbum y duración de la canción.
+ */
+
+export interface LyricLine {
+  /** Inicio de la línea en ms (en letras sin sincronizar, -1). */
+  t: number;
+  text: string;
+}
+
+export type Lyrics =
+  | { status: "loading" }
+  | { status: "none" }
+  | { status: "found"; synced: boolean; lines: LyricLine[] };
+
+const cache = new Map<string, Lyrics>();
+const API = "https://lrclib.net/api";
+
+/** "[01:23.45] texto" → líneas ordenadas por tiempo (admite varias marcas por línea). */
+export function parseLrc(lrc: string): LyricLine[] {
+  const lines: LyricLine[] = [];
+  for (const raw of lrc.split(/\r?\n/)) {
+    const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!stamps.length) continue;
+    const text = raw.replace(/\[[^\]]*\]/g, "").trim();
+    for (const s of stamps) {
+      lines.push({ t: Math.round((Number(s[1]) * 60 + Number(s[2])) * 1000), text });
+    }
+  }
+  return lines.sort((a, b) => a.t - b.t);
+}
+
+/** Quita añadidos típicos ("- Remastered 2011", "(feat. X)") para buscar mejor. */
+function cleanTitle(title: string) {
+  return title
+    .replace(/\s*[-–]\s*(remaster|live|radio edit|mono|stereo|version|edit).*$/i, "")
+    .replace(/\s*[([](feat\.?|ft\.?|with)\s[^)\]]*[)\]]/gi, "")
+    .trim();
+}
+
+interface LrcLibTrack {
+  syncedLyrics?: string | null;
+  plainLyrics?: string | null;
+  instrumental?: boolean;
+}
+
+function toLyrics(track: LrcLibTrack | null): Lyrics {
+  if (!track || track.instrumental) return { status: "none" };
+  if (track.syncedLyrics) {
+    const lines = parseLrc(track.syncedLyrics);
+    if (lines.length) return { status: "found", synced: true, lines };
+  }
+  if (track.plainLyrics) {
+    const lines = track.plainLyrics.split(/\r?\n/).map((text) => ({ t: -1, text: text.trim() }));
+    return { status: "found", synced: false, lines };
+  }
+  return { status: "none" };
+}
+
+async function fetchLyrics(m: MediaState, signal: AbortSignal): Promise<Lyrics> {
+  const artist = m.artist.split(/,|&| x /i)[0].trim();
+  const params = new URLSearchParams({ artist_name: artist, track_name: m.title });
+  if (m.album) params.set("album_name", m.album);
+  if (m.durationMs > 0) params.set("duration", String(Math.round(m.durationMs / 1000)));
+
+  // 1) Coincidencia exacta.
+  const exact = await fetch(`${API}/get?${params}`, { signal });
+  if (exact.ok) {
+    const found = toLyrics(await exact.json());
+    if (found.status === "found") return found;
+  }
+  // 2) Búsqueda flexible: la mejor que tenga letra sincronizada y duración parecida.
+  const q = new URLSearchParams({ track_name: cleanTitle(m.title), artist_name: artist });
+  const res = await fetch(`${API}/search?${q}`, { signal });
+  if (!res.ok) return { status: "none" };
+  const list = ((await res.json()) as (LrcLibTrack & { duration?: number })[]) ?? [];
+  const target = m.durationMs / 1000;
+  const best =
+    list.find((t) => t.syncedLyrics && (!target || Math.abs((t.duration ?? target) - target) < 4)) ??
+    list.find((t) => t.syncedLyrics) ??
+    list.find((t) => t.plainLyrics) ??
+    null;
+  return toLyrics(best);
+}
+
+/** Letra de lo que suena. `null` si está desactivado o no hay música. */
+export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | null {
+  const key = media && enabled && media.title ? `${media.artist}|${media.title}|${media.album}` : null;
+  const [lyrics, setLyrics] = useState<Lyrics | null>(key ? (cache.get(key) ?? null) : null);
+
+  useEffect(() => {
+    if (!key || !media) {
+      setLyrics(null);
+      return;
+    }
+    const hit = cache.get(key);
+    if (hit) {
+      setLyrics(hit);
+      return;
+    }
+    setLyrics({ status: "loading" });
+    const ctrl = new AbortController();
+    fetchLyrics(media, ctrl.signal)
+      .then((l) => {
+        cache.set(key, l);
+        setLyrics(l);
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setLyrics({ status: "none" });
+      });
+    return () => ctrl.abort();
+    // Solo al cambiar de canción, no en cada actualización de posición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return lyrics;
+}
+
+/** Línea actual y cuánto se ha cantado de ella (0..1) para el efecto karaoke. */
+export function currentLine(lines: LyricLine[], positionMs: number): { index: number; progress: number } {
+  let index = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].t <= positionMs) index = i;
+    else break;
+  }
+  if (index < 0) return { index, progress: 0 };
+  const start = lines[index].t;
+  const end = lines[index + 1]?.t ?? start + 4000;
+  return { index, progress: Math.min(1, Math.max(0, (positionMs - start) / Math.max(1, end - start))) };
+}

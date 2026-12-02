@@ -28,10 +28,12 @@ export interface Settings {
   islandStyle: IslandStyle;
   dockStyle: DockStyle;
   motion: "full" | "reduced";
+  lyrics: boolean;
+  lyricsInPill: boolean;
 }
 
-export type IslandStyle = "classic" | "glass" | "neon" | "aurora";
-export type DockStyle = "glass" | "solid" | "minimal" | "neon";
+export type IslandStyle = "classic" | "glass" | "neon" | "aurora" | "holo";
+export type DockStyle = "glass" | "solid" | "minimal" | "neon" | "holo";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
@@ -58,6 +60,8 @@ export const DEFAULT_SETTINGS: Settings = {
   islandStyle: "classic",
   dockStyle: "glass",
   motion: "full",
+  lyrics: true,
+  lyricsInPill: true,
 };
 
 function systemPrefersLight() {

@@ -44,12 +44,16 @@ pub struct Settings {
     pub dock_own_windows: bool,
     /// Zona de estado (Wi-Fi, volumen, batería, reloj) al final del dock.
     pub dock_status: bool,
-    /// "classic" | "glass" | "neon" | "aurora"
+    /// "classic" | "glass" | "neon" | "aurora" | "holo"
     pub island_style: String,
-    /// "glass" | "solid" | "minimal" | "neon"
+    /// "glass" | "solid" | "minimal" | "neon" | "holo"
     pub dock_style: String,
     /// "full" | "reduced"
     pub motion: String,
+    /// Buscar la letra de lo que suena (LRCLIB).
+    pub lyrics: bool,
+    /// Mostrar la línea actual de la letra en la píldora en lugar del título.
+    pub lyrics_in_pill: bool,
 }
 
 impl Default for Settings {
@@ -79,6 +83,8 @@ impl Default for Settings {
             island_style: "classic".into(),
             dock_style: "glass".into(),
             motion: "full".into(),
+            lyrics: true,
+            lyrics_in_pill: true,
         }
     }
 }
@@ -104,10 +110,10 @@ impl Settings {
         if !["c", "f"].contains(&self.temp_unit.as_str()) {
             self.temp_unit = d.temp_unit;
         }
-        if !["classic", "glass", "neon", "aurora"].contains(&self.island_style.as_str()) {
+        if !["classic", "glass", "neon", "aurora", "holo"].contains(&self.island_style.as_str()) {
             self.island_style = d.island_style;
         }
-        if !["glass", "solid", "minimal", "neon"].contains(&self.dock_style.as_str()) {
+        if !["glass", "solid", "minimal", "neon", "holo"].contains(&self.dock_style.as_str()) {
             self.dock_style = d.dock_style;
         }
         if !["full", "reduced"].contains(&self.motion.as_str()) {

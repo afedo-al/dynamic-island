@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react"
 import { invoke } from "@tauri-apps/api/core";
 import type { Activity, MediaState } from "../shared/types";
 import { Burst, RollingText, useArrivalPulse, useChargingFlash } from "./effects";
+import { useLyrics, type Lyrics } from "./useLyrics";
 import { useTauriEvent } from "../shared/useTauriEvent";
 import { useAmbientColor } from "../shared/useAmbientColor";
 import { useSettings } from "../shared/useSettings";
@@ -24,7 +25,7 @@ const SAT_GAP = 8;
 const CHROME_H = 14 + 32 + 12 + 16; // padding + pestañas + separación + padding
 const PILLS: Record<Exclude<Mode, "expanded">, { w: number; h: number }> = {
   compact: { w: 196, h: 34 },
-  music: { w: 290, h: 38 },
+  music: { w: 320, h: 38 },
   active: { w: 320, h: 40 },
   hud: { w: 250, h: 38 },
   charging: { w: 236, h: 38 },
@@ -102,6 +103,9 @@ export function Island() {
   const hover = useHover();
   const now = useClock();
   const [tab, setTab] = useState<Tab>("now");
+  const lyrics = useLyrics(media, settings.lyrics);
+  const [lyricsOpen, setLyricsOpen] = useState(false);
+  const showLyrics = lyricsOpen && !!lyrics;
   const ambient = useAmbientColor(settings.ambient ? media?.artwork : null, settings.accent);
 
   // Al arrastrar archivos encima, el Island se abre en "Archivos".
@@ -160,14 +164,15 @@ export function Island() {
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
     else if (media) {
-      const shown = activities.slice(0, 2);
-      content = 132 + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
+      // Con la letra abierta solo cabe una actividad debajo.
+      const shown = activities.slice(0, showLyrics ? 1 : 2);
+      content = 132 + (showLyrics ? 110 : 0) + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
     } else {
       const shown = activities.slice(0, 3);
       content = 48 + (shown.length ? shown.length * 46 + actionRows(shown) : 40);
     }
     return { w: EXPANDED_W, h: CHROME_H + content, r: 32 };
-  }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging]);
+  }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging, showLyrics]);
 
   // Le dice al backend qué zona de la ventana debe capturar el mouse
   // (la píldora y, si está, el satélite a su derecha).
@@ -199,6 +204,7 @@ export function Island() {
           shelf.dragging && "dropping",
           mode === "charging" && "is-charging",
           style === "neon" && "neon-edge",
+          style === "holo" && "holo-edge",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -207,6 +213,7 @@ export function Island() {
         animate={{ width: size.w, height: size.h, borderRadius: size.r }}
         transition={morph}
       >
+        {style === "holo" && <div className="holo-sheen" aria-hidden="true" />}
         {style === "aurora" && (
           <div className="aurora" aria-hidden="true">
             <span />
@@ -291,7 +298,11 @@ export function Island() {
 
           {mode === "music" && media && (
             <motion.div key="music" className="row" {...fade}>
-              <MediaCompact media={media} levels={settings.visualizer ? levels : null} />
+              <MediaCompact
+                media={media}
+                levels={settings.visualizer ? levels : null}
+                lyrics={settings.lyricsInPill ? lyrics : null}
+              />
             </motion.div>
           )}
 
@@ -331,6 +342,9 @@ export function Island() {
                   {tab === "now" && (
                     <NowPanel
                       media={media}
+                      lyrics={lyrics}
+                      lyricsOpen={showLyrics}
+                      onToggleLyrics={() => setLyricsOpen((o) => !o)}
                       levels={settings.visualizer ? levels : null}
                       activities={activities}
                       now={now}
@@ -355,7 +369,7 @@ export function Island() {
             satellite={satellite}
             offset={size.w / 2 + SAT_GAP}
             size={size.h}
-            neon={style === "neon"}
+            edge={style === "neon" ? "neon-edge" : style === "holo" ? "holo-edge" : ""}
           />
         )}
       </AnimatePresence>
@@ -372,18 +386,18 @@ function Satellite({
   satellite,
   offset,
   size,
-  neon,
+  edge,
 }: {
   satellite: { kind: "activity"; activity: Activity } | { kind: "media"; media: MediaState };
   offset: number;
   size: number;
-  neon: boolean;
+  edge: string;
 }) {
   const r = size / 2 - 2;
   const c = 2 * Math.PI * r;
   return (
     <motion.div
-      className={`satellite shine ${neon ? "neon-edge" : ""}`}
+      className={`satellite shine ${edge}`}
       style={{ top: TOP, left: "50%", width: size, height: size, borderRadius: size / 2 }}
       initial={{ x: offset - size * 0.9, scale: 0.3, opacity: 0 }}
       animate={{ x: offset, scale: 1, opacity: 1 }}
@@ -478,6 +492,9 @@ function HudGlyph({ hud }: { hud: Hud }) {
 
 function NowPanel({
   media,
+  lyrics,
+  lyricsOpen,
+  onToggleLyrics,
   levels,
   activities,
   now,
@@ -485,6 +502,9 @@ function NowPanel({
   weather,
 }: {
   media: ReturnType<typeof useMedia>;
+  lyrics: Lyrics | null;
+  lyricsOpen: boolean;
+  onToggleLyrics: () => void;
   levels: number[] | null;
   activities: Activity[];
   now: Date;
@@ -494,10 +514,16 @@ function NowPanel({
   if (media) {
     return (
       <>
-        <MediaCard media={media} levels={levels} />
+        <MediaCard
+          media={media}
+          levels={levels}
+          lyrics={lyrics}
+          lyricsOpen={lyricsOpen}
+          onToggleLyrics={onToggleLyrics}
+        />
         {activities.length > 0 && (
           <ul className="activity-list">
-            {activities.slice(0, 2).map((a) => <ActivityRow key={a.id} activity={a} />)}
+            {activities.slice(0, lyricsOpen ? 1 : 2).map((a) => <ActivityRow key={a.id} activity={a} />)}
           </ul>
         )}
       </>

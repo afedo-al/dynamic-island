@@ -13,6 +13,7 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 
 - **En reposo**: hora, batería y clima.
 - **Música**: carátula, título y un **visualizador que reacciona al audio real** del sistema (captura WASAPI + FFT), con un brillo del color de la carátula.
+- **Letra sincronizada**: la línea que suena aparece en la píldora y, al expandir, una vista tipo karaoke donde la línea actual se va llenando de color. Las letras vienen de [LRCLIB](https://lrclib.net), una base abierta y gratuita. Solo se envían el título, el artista, el álbum y la duración; se puede desactivar en Ajustes.
 - **Volumen y brillo**: al cambiarlos, el Island se convierte en una barra con el nivel. Las teclas de volumen las maneja la app, así que **no aparece el indicador de Windows** (se puede desactivar en Ajustes).
 - **Actividades**: descargas, builds, el Pomodoro… con su progreso y **botones de acción**.
 - **Al pasar el mouse** se expande con cuatro pestañas:
@@ -24,6 +25,8 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 ### Animaciones
 - **Island**:
   - Reloj con dígitos que ruedan.
+  - Al cambiar de canción, la carátula gira como una tarjeta y el título entra deslizándose.
+  - Barra de progreso en forma de onda que se mueve mientras suena la música.
   - Rebote y destello al llegar una actividad.
   - **Satélite**: una burbuja que se separa del Island cuando hay dos cosas a la vez (por ejemplo, una descarga mientras suena música, o la carátula girando mientras hay una actividad).
   - Animación al conectar el cargador.
@@ -50,7 +53,7 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 ### Ajustes
 Se abren desde el engranaje del Island o desde el icono de la bandeja (*Ajustes…*):
 
-- **General**: tema oscuro, claro o automático, color de acento, **estilo del Island** (Clásico, Vidrio, Neón, Aurora), **estilo del Dock** (Vidrio, Sólido, Minimal, Neón), animaciones completas o reducidas, y reloj de 24 h.
+- **General**: tema oscuro, claro o automático, color de acento, **estilo del Island** (Clásico, Vidrio, Neón, Aurora, Holo), **estilo del Dock** (Vidrio, Sólido, Minimal, Neón, Holo), animaciones completas o reducidas, y reloj de 24 h.
 - **Island**: visualizador, brillo ambiental, indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, y recordar archivos.
 - **Dock**: ocultar la barra de Windows, modo, atajos Win+número, varios monitores, vista previa, accesos rápidos y zona de estado.
 

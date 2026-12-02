@@ -94,6 +94,7 @@ function General({ s, update }: Props) {
             ["glass", "Vidrio", "Translúcido con brillo"],
             ["neon", "Neón", "Borde de color que gira"],
             ["aurora", "Aurora", "Luces que se mueven"],
+            ["holo", "Holo", "Tornasol iridiscente"],
           ]}
           kind="island"
         />
@@ -107,6 +108,7 @@ function General({ s, update }: Props) {
             ["solid", "Sólido", "Opaco, más contraste"],
             ["minimal", "Minimal", "Solo iconos"],
             ["neon", "Neón", "Borde de color que gira"],
+            ["holo", "Holo", "Tornasol iridiscente"],
           ]}
           kind="dock"
         />
@@ -153,7 +155,7 @@ function StylePicker<T extends string>({
         >
           <span className={`mini ${kind}`} data-style={id}>
             {kind === "island" ? (
-              <span className={`mini-pill ${id === "neon" ? "neon-edge" : ""}`}>
+              <span className={`mini-pill ${id === "neon" ? "neon-edge" : id === "holo" ? "holo-edge" : ""}`}>
                 {id === "aurora" && (
                   <span className="mini-aurora">
                     <span />
@@ -164,7 +166,7 @@ function StylePicker<T extends string>({
                 <span className="mini-line" />
               </span>
             ) : (
-              <span className={`mini-dock ${id === "neon" ? "neon-edge" : ""}`}>
+              <span className={`mini-dock ${id === "neon" ? "neon-edge" : id === "holo" ? "holo-edge" : ""}`}>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <span key={i} className="mini-icon" style={{ animationDelay: `${i * 0.12}s` }} />
                 ))}
@@ -190,6 +192,17 @@ function IslandSection({ s, update }: Props) {
         </Row>
         <Row label="Brillo ambiental" hint="Tiñe el Island con el color de la carátula.">
           <Toggle on={s.ambient} onChange={(ambient) => update({ ambient })} />
+        </Row>
+      </Group>
+      <Group title="Letra">
+        <Row
+          label="Mostrar la letra"
+          hint="Letras sincronizadas de LRCLIB (lrclib.net). Se envía el título y el artista de la canción."
+        >
+          <Toggle on={s.lyrics} onChange={(lyrics) => update({ lyrics })} />
+        </Row>
+        <Row label="Letra en la píldora" hint="La línea que suena reemplaza al título mientras escuchas.">
+          <Toggle on={s.lyricsInPill} onChange={(lyricsInPill) => update({ lyricsInPill })} />
         </Row>
       </Group>
       <Group title="Avisos">

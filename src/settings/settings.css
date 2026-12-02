@@ -558,3 +558,31 @@ h2 {
   0%, 70%, 100% { transform: translateY(0) scale(1); }
   80% { transform: translateY(-4px) scale(1.25); }
 }
+
+/* Cinco estilos por fila caben mejor en una rejilla flexible. */
+.style-grid {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+
+/* Holo en las miniaturas */
+.holo-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--angle), #ff9ad5, #a5b4fc, #67e8f9, #86efac, #fde68a, #ff9ad5);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: spin-angle 6s linear infinite;
+  pointer-events: none;
+}
+
+.mini[data-style="holo"] .mini-pill,
+.mini[data-style="holo"] .mini-dock {
+  background: linear-gradient(115deg, rgb(255 154 213 / 0.18), rgb(103 232 249 / 0.18)), #0b0b12;
+  box-shadow: 0 0 12px -3px #a5b4fc;
+}
