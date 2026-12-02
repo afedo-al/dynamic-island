@@ -13,7 +13,9 @@ public struct APPBARDATA { public int cbSize; public IntPtr hWnd; public uint uC
 public static extern UIntPtr SHAppBarMessage(uint msg, ref APPBARDATA data);
 '@
 
-$marker = Join-Path $env:APPDATA "dynamic-island\taskbar-hidden"
+$marker = Join-Path $env:APPDATA "Mareola\taskbar-hidden"
+# Versiones anteriores guardaban el marcador en otra carpeta.
+if (-not (Test-Path $marker)) { $marker = Join-Path $env:APPDATA "dynamic-island\taskbar-hidden" }
 $original = 2  # ABS_ALWAYSONTOP = barra siempre visible
 if (Test-Path $marker) { $original = [int](Get-Content $marker -Raw).Trim() }
 

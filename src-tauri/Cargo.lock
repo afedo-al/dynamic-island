@@ -705,20 +705,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
-name = "dynamic-island"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "png 0.17.16",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tiny_http",
- "windows 0.61.3",
-]
-
-[[package]]
 name = "embed-resource"
 version = "3.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1813,6 +1799,20 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "mareola"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tiny_http",
+ "windows 0.61.3",
+]
 
 [[package]]
 name = "markup5ever"

@@ -1,4 +1,4 @@
-# Dynamic Island para Windows
+# Mareola
 
 Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
 
@@ -101,7 +101,7 @@ Cuando haya versiones, se descargará el instalador `.exe` desde la sección **R
 | Acción | Cómo |
 |---|---|
 | Abrir el Island | Pasar el cursor por encima |
-| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `dynamic-island.exe --settings` |
+| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `mareola.exe --settings` |
 | Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
 | Ver la letra | Island abierto → botón de letra junto a la canción |
 | Guardar un archivo en el Island | Arrastrarlo sobre la píldora |
@@ -113,7 +113,7 @@ Cuando haya versiones, se descargará el instalador `.exe` desde la sección **R
 
 ## Personalización
 
-Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `%APPDATA%\dynamic-island\settings.json`.
+Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `%APPDATA%\Mareola\settings.json`.
 
 | Sección | Opciones |
 |---|---|
@@ -186,7 +186,7 @@ Todo funciona en tu equipo. Solo dos funciones se conectan a internet, y las dos
 | Clima | [Open-Meteo](https://open-meteo.com) | El nombre de la ciudad al buscarla y sus coordenadas |
 | Letra | [LRCLIB](https://lrclib.net) | Título, artista, álbum y duración de la canción |
 
-No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps ancladas, archivos guardados) están en `%APPDATA%\dynamic-island\`.
+No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps ancladas, archivos guardados) están en `%APPDATA%\Mareola\`.
 
 ---
 

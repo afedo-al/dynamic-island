@@ -1,5 +1,5 @@
 [package]
-name = "dynamic-island"
+name = "mareola"
 version = "0.1.0"
 description = "Island adaptable + dock para Windows"
 license = "MIT"

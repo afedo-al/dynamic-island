@@ -36,7 +36,7 @@ pub struct ShelfItem {
 static ITEMS: Mutex<Vec<ShelfItem>> = Mutex::new(Vec::new());
 
 fn file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("dynamic-island").join("shelf.json"))
+    crate::paths::data_file("shelf.json")
 }
 
 fn item_for(path: &str) -> Option<ShelfItem> {

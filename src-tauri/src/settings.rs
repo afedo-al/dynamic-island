@@ -1,4 +1,4 @@
-//! Ajustes de la app, guardados en %APPDATA%\dynamic-island\settings.json.
+//! Ajustes de la app, guardados en %APPDATA%\Mareola\settings.json.
 //! Cualquier ventana los lee con `get_settings` y los cambia con
 //! `update_settings` (parcial); todas reciben el evento `settings-changed`.
 
@@ -181,7 +181,7 @@ impl Settings {
 static SETTINGS: RwLock<Option<Settings>> = RwLock::new(None);
 
 fn file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("dynamic-island").join("settings.json"))
+    crate::paths::data_file("settings.json")
 }
 
 pub fn load() {

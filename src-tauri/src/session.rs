@@ -18,7 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 pub fn start() {
     thread::spawn(|| unsafe {
         let Ok(module) = GetModuleHandleW(None) else { return };
-        let class = w!("DynamicIslandSessionWatcher");
+        let class = w!("MareolaSessionWatcher");
         let wc = WNDCLASSW {
             lpfnWndProc: Some(window_proc),
             hInstance: module.into(),

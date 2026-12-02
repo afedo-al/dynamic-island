@@ -10,6 +10,7 @@ mod foreground;
 mod hotkeys;
 mod island;
 mod media;
+mod paths;
 mod pins;
 mod previews;
 mod radios;
@@ -141,7 +142,7 @@ fn main() {
             }
             visualizer::start(app.handle().clone());
             hotkeys::start(app.handle().clone());
-            // `dynamic-island.exe --settings` abre los ajustes al arrancar.
+            // `mareola.exe --settings` abre los ajustes al arrancar.
             if std::env::args().any(|a| a == "--settings") {
                 show_settings_async(app.handle());
             }
@@ -301,7 +302,7 @@ fn show_settings(app: &AppHandle) {
         return;
     }
     if let Err(e) = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
-        .title("Ajustes · Dynamic Island")
+        .title("Ajustes · Mareola")
         .inner_size(760.0, 600.0)
         .min_inner_size(620.0, 480.0)
         .center()
@@ -322,7 +323,7 @@ fn show_welcome(app: &AppHandle) {
         return;
     }
     if let Err(e) = WebviewWindowBuilder::new(app, "welcome", WebviewUrl::App("welcome.html".into()))
-        .title("Bienvenida · Dynamic Island")
+        .title("Bienvenida · Mareola")
         .inner_size(720.0, 520.0)
         .resizable(false)
         .maximizable(false)
@@ -364,7 +365,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .tooltip("Dynamic Island")
+        .tooltip("Mareola")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => show_settings_async(app),
             "quit" => {

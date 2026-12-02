@@ -22,7 +22,7 @@ export function SettingsApp() {
       <aside>
         <div className="brand">
           <span className="brand-pill" />
-          <span>Dynamic Island</span>
+          <span>Mareola</span>
         </div>
         <nav>
           {SECTIONS.map((s) => (

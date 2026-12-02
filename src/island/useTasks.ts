@@ -13,7 +13,7 @@ export interface Task {
   snoozeUntil?: number;
 }
 
-const KEY = "dynamic-island.tasks";
+const KEY = "mareola.tasks";
 const MAX_TASKS = 200;
 
 export function dayKey(d = new Date()) {

@@ -10,7 +10,9 @@ use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{RegDeleteKeyValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
 
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const VALUE_NAME: PCWSTR = w!("DynamicIsland");
+const VALUE_NAME: PCWSTR = w!("Mareola");
+/// Nombre usado por versiones anteriores; se borra para no dejar entradas viejas.
+const OLD_VALUE_NAME: PCWSTR = w!("DynamicIsland");
 
 /// Activa o desactiva el inicio automático con la ruta del ejecutable actual.
 pub fn apply(enabled: bool) -> Result<(), String> {
@@ -21,6 +23,7 @@ pub fn apply(enabled: bool) -> Result<(), String> {
         return Err("el inicio automático solo funciona en la versión instalada".into());
     }
     unsafe {
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, OLD_VALUE_NAME);
         if enabled {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
             let command = format!("\"{}\"", exe.display());

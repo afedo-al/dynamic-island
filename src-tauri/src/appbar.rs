@@ -280,7 +280,7 @@ fn remove_raw(raw: isize) {
 // Por eso se apuntan en un archivo y se liberan al arrancar.
 
 fn registry_file() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("dynamic-island").join("appbars"))
+    crate::paths::data_file("appbars")
 }
 
 fn persist() {

@@ -1,4 +1,4 @@
-//! Apps ancladas al dock. Se guardan en %APPDATA%\dynamic-island\pinned.json.
+//! Apps ancladas al dock. Se guardan en %APPDATA%\Mareola\pinned.json.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ pub struct PinnedApp {
 }
 
 fn file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("dynamic-island").join("pinned.json"))
+    crate::paths::data_file("pinned.json")
 }
 
 fn is_launchable(path: &str) -> bool {

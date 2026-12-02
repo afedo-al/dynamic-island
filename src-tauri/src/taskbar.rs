@@ -26,7 +26,7 @@ static HIDDEN: AtomicBool = AtomicBool::new(false);
 static KEEPER_STARTED: AtomicBool = AtomicBool::new(false);
 
 fn marker_path() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("dynamic-island").join("taskbar-hidden"))
+    crate::paths::data_file("taskbar-hidden")
 }
 
 fn read_marker() -> Option<u32> {
