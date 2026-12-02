@@ -123,28 +123,106 @@ function moonPhase(d: Date) {
     ["🌘", "Menguante"],
   ];
   const [icon, name] = names[Math.round(phase * 8) % 8];
-  return { icon, name, illum };
+  return { icon, name, illum, phase };
+}
+
+/** Reloj de agujas (las agujas giran con un resorte suave). */
+function AnalogClock({ h, m, s, night }: { h: number; m: number; s: number; night: boolean }) {
+  const hourDeg = ((h % 12) + m / 60) * 30;
+  const minDeg = (m + s / 60) * 6;
+  return (
+    <svg className={`analog ${night ? "night" : ""}`} viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20.5" className="face" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <line
+          key={i}
+          x1="22"
+          y1={i % 3 === 0 ? 4.5 : 5.5}
+          x2="22"
+          y2="7.5"
+          className="tick"
+          transform={`rotate(${i * 30} 22 22)`}
+        />
+      ))}
+      <line x1="22" y1="22" x2="22" y2="12" className="hand hour" transform={`rotate(${hourDeg} 22 22)`} />
+      <line x1="22" y1="24" x2="22" y2="8" className="hand min" transform={`rotate(${minDeg} 22 22)`} />
+      <circle cx="22" cy="22" r="1.8" className="pin" />
+    </svg>
+  );
 }
 
 function WorldClock({ tz, now }: { tz: string; now: Date }) {
   let time = "--:--";
   let offset = "";
+  let parts = { h: 0, m: 0, s: 0 };
   try {
     time = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", timeZone: tz });
     const there = new Date(now.toLocaleString("en-US", { timeZone: tz }));
     const here = new Date(now.toLocaleString("en-US"));
     const diff = Math.round((there.getTime() - here.getTime()) / 3_600_000);
     offset = diff === 0 ? "Misma hora" : `${diff > 0 ? "+" : ""}${diff} h`;
+    parts = { h: there.getHours(), m: there.getMinutes(), s: there.getSeconds() };
   } catch {
     offset = "Zona no válida";
   }
   const city = tz.split("/").pop()?.replace(/_/g, " ") ?? tz;
   return (
-    <>
-      <span className="w-label">{city}</span>
-      <span className="w-big">{time}</span>
-      <span className="w-sub">{offset}</span>
-    </>
+    <div className="w-row">
+      <AnalogClock {...parts} night={parts.h < 7 || parts.h >= 20} />
+      <div className="w-col">
+        <span className="w-label">{city}</span>
+        <span className="w-big">{time}</span>
+        <span className="w-sub">{offset}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Luna dibujada con su fase real: parte iluminada + línea de sombra. */
+function MoonDisc({ phase }: { phase: number }) {
+  const r = 17;
+  const k = Math.cos(2 * Math.PI * phase); // 1 = nueva, -1 = llena
+  const waxing = phase < 0.5;
+  // Mitad exterior iluminada + terminador elíptico (ver comentario de moonPhase).
+  const lit = `M0,${-r} A${r},${r} 0 0,1 0,${r} A${Math.abs(k) * r},${r} 0 0,${k > 0 ? 0 : 1} 0,${-r}Z`;
+  return (
+    <svg className="moon-disc" viewBox="-20 -20 40 40" aria-hidden="true">
+      <defs>
+        <radialGradient id="moon-lit" cx="35%" cy="35%" r="75%">
+          <stop offset="0" stopColor="#fffbe9" />
+          <stop offset="1" stopColor="#d9d2b6" />
+        </radialGradient>
+      </defs>
+      <circle r={r} className="moon-dark" />
+      <path d={lit} fill="url(#moon-lit)" transform={waxing ? undefined : "scale(-1,1)"} />
+      <circle cx="-5" cy="-4" r="2.6" className="crater" />
+      <circle cx="5" cy="6" r="1.8" className="crater" />
+      <circle cx="7" cy="-7" r="1.3" className="crater" />
+    </svg>
+  );
+}
+
+/** Anillo de batería con el porcentaje dentro. */
+function BatteryRing({ percent, charging }: { percent: number; charging: boolean }) {
+  const r = 17;
+  const c = 2 * Math.PI * r;
+  const low = percent <= 20 && !charging;
+  return (
+    <svg className={`battery-ring ${low ? "low" : ""}`} viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r={r} className="track" />
+      <motion.circle
+        cx="22"
+        cy="22"
+        r={r}
+        className="level"
+        strokeDasharray={c}
+        initial={false}
+        animate={{ strokeDashoffset: c * (1 - percent / 100) }}
+        transition={spring}
+        transform="rotate(-90 22 22)"
+      />
+      {charging && <path d="M23.5 13 17 23.5h4.5L20 31l6.5-10.5H22z" className="bolt" />}
+    </svg>
   );
 }
 
@@ -175,29 +253,28 @@ function Widget({ kind, now, settings, weather, system, pomodoro, tasks }: Props
     case "moon": {
       const m = moonPhase(now);
       body = (
-        <>
-          <span className="w-label">Luna</span>
-          <span className="w-big">{m.icon}</span>
-          <span className="w-sub">
-            {m.name} · {Math.round(m.illum * 100)}%
-          </span>
-        </>
+        <div className="w-row">
+          <MoonDisc phase={m.phase} />
+          <div className="w-col">
+            <span className="w-label">Luna</span>
+            <span className="w-big small">{Math.round(m.illum * 100)}%</span>
+            <span className="w-sub">{m.name}</span>
+          </div>
+        </div>
       );
       break;
     }
     case "battery": {
       const b = system?.battery;
       body = (
-        <>
-          <span className="w-label">Batería</span>
-          <span className="w-big">{b ? `${b.percent}%` : "—"}</span>
-          <span className="w-sub">{b ? (b.charging ? "Cargando" : "Con batería") : "Sin batería"}</span>
-          {b && (
-            <span className="w-bar">
-              <motion.i animate={{ width: `${b.percent}%` }} transition={spring} />
-            </span>
-          )}
-        </>
+        <div className="w-row">
+          {b && <BatteryRing percent={b.percent} charging={b.charging} />}
+          <div className="w-col">
+            <span className="w-label">Batería</span>
+            <span className="w-big">{b ? `${b.percent}%` : "—"}</span>
+            <span className="w-sub">{b ? (b.charging ? "Cargando" : "Con batería") : "Sin batería"}</span>
+          </div>
+        </div>
       );
       break;
     }
@@ -343,5 +420,7 @@ function TaskList({
 /** Alto del panel "Hoy" para el cálculo del tamaño del Island. */
 export function todayHeight(tasks: Tasks, adding = false) {
   const rows = Math.min(tasks.today.length, 3);
-  return 104 + 10 + 74 + 10 + 24 + (adding ? 38 : 0) + (rows ? rows * 30 : 34);
+  // Con el formulario abierto y sin tareas, no se muestra el texto de "nada para hoy".
+  const list = rows ? 4 + rows * 30 : adding ? 0 : 30;
+  return 112 + 10 + 74 + 10 + 20 + (adding ? 38 : 0) + list;
 }

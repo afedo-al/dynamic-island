@@ -17,6 +17,7 @@ import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
 import { TodayPanel, todayHeight } from "./panels/TodayPanel";
 import { useTasks } from "./useTasks";
+import { SkyScene } from "./SkyScene";
 
 type Mode = "compact" | "music" | "active" | "hud" | "charging" | "expanded";
 type Tab = "today" | "now" | "calendar" | "files" | "control";
@@ -239,6 +240,7 @@ export function Island() {
           mode === "charging" && "is-charging",
           style === "neon" && "neon-edge",
           style === "holo" && "holo-edge",
+          mode === "expanded" && tab === "today" && "sky-mode",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -263,6 +265,13 @@ export function Island() {
           </div>
         )}
         {glowing && media?.artwork && <div className="ambient-wash" />}
+        <AnimatePresence>
+          {mode === "expanded" && tab === "today" && (
+            <motion.div key="sky" className="sky-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+              <SkyScene now={now} weather={weather} />
+            </motion.div>
+          )}
+        </AnimatePresence>
         {pulse && (
           <motion.div
             key={pulse.n}
