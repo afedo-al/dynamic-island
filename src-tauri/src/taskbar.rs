@@ -96,10 +96,6 @@ pub fn recover_after_crash() {
     }
 }
 
-pub fn is_hidden() -> bool {
-    HIDDEN.load(Ordering::SeqCst)
-}
-
 pub fn hide() {
     if HIDDEN.swap(true, Ordering::SeqCst) {
         return;

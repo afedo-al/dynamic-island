@@ -129,6 +129,19 @@ unsafe fn describe(h: HWND, own_pid: u32, fg: isize) -> Option<WindowInfo> {
     })
 }
 
+pub fn title_of(h: HWND) -> String {
+    unsafe { window_title(h) }
+}
+
+pub fn icon_of(h: HWND) -> Option<String> {
+    unsafe {
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let exe = exe_path(pid);
+        cached_icon(h, &exe)
+    }
+}
+
 unsafe fn window_title(h: HWND) -> String {
     let len = GetWindowTextLengthW(h).max(0) as usize;
     let mut buf = vec![0u16; len + 1];
@@ -236,7 +249,7 @@ unsafe fn window_icon(h: HWND) -> Option<HICON> {
     None
 }
 
-unsafe fn hicon_to_data_url(icon: HICON) -> Option<String> {
+pub(crate) unsafe fn hicon_to_data_url(icon: HICON) -> Option<String> {
     let mut info = ICONINFO::default();
     GetIconInfo(icon, &mut info).ok()?;
     let result = if info.hbmColor.is_invalid() {

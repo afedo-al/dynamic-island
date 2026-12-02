@@ -189,6 +189,13 @@ fn send(cmd: Command) {
     }
 }
 
+pub fn is_playing() -> bool {
+    CURRENT
+        .lock()
+        .ok()
+        .is_some_and(|c| c.as_ref().is_some_and(|m| m.playing))
+}
+
 // ---- Comandos del frontend ----
 
 /// Estado actual, para cuando el Island se carga después del primer evento.

@@ -1,0 +1,152 @@
+//! Ajustes de la app, guardados en %APPDATA%\dynamic-island\settings.json.
+//! Cualquier ventana los lee con `get_settings` y los cambia con
+//! `update_settings` (parcial); todas reciben el evento `settings-changed`.
+
+use std::fs;
+use std::path::PathBuf;
+use std::sync::RwLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::{AppHandle, Emitter};
+
+#[derive(Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    // General
+    /// "dark" | "light" | "auto" (sigue a Windows)
+    pub theme: String,
+    pub accent: String,
+    pub clock24: bool,
+    // Island
+    pub visualizer: bool,
+    pub ambient: bool,
+    pub volume_hud: bool,
+    pub weather_city: String,
+    pub weather_lat: Option<f64>,
+    pub weather_lon: Option<f64>,
+    /// "c" | "f"
+    pub temp_unit: String,
+    pub shelf_persist: bool,
+    // Dock
+    pub hide_taskbar: bool,
+    /// "fixed" (reserva espacio) | "autohide" (aparece al tocar el borde)
+    pub dock_mode: String,
+    pub dock_previews: bool,
+    pub dock_extras: bool,
+    pub win_hotkeys: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: "dark".into(),
+            accent: "#6e8bff".into(),
+            clock24: true,
+            visualizer: true,
+            ambient: true,
+            volume_hud: true,
+            weather_city: String::new(),
+            weather_lat: None,
+            weather_lon: None,
+            temp_unit: "c".into(),
+            shelf_persist: false,
+            hide_taskbar: true,
+            dock_mode: "fixed".into(),
+            dock_previews: true,
+            dock_extras: true,
+            win_hotkeys: true,
+        }
+    }
+}
+
+fn valid_hex(c: &str) -> bool {
+    let hex = c.strip_prefix('#').unwrap_or("");
+    hex.len() == 6 && hex.chars().all(|ch| ch.is_ascii_hexdigit())
+}
+
+impl Settings {
+    /// Corrige valores fuera de rango en vez de fallar.
+    fn sanitize(mut self) -> Self {
+        let d = Settings::default();
+        if !["dark", "light", "auto"].contains(&self.theme.as_str()) {
+            self.theme = d.theme;
+        }
+        if !valid_hex(&self.accent) {
+            self.accent = d.accent;
+        }
+        if !["fixed", "autohide"].contains(&self.dock_mode.as_str()) {
+            self.dock_mode = d.dock_mode;
+        }
+        if !["c", "f"].contains(&self.temp_unit.as_str()) {
+            self.temp_unit = d.temp_unit;
+        }
+        self.weather_city = self.weather_city.chars().take(80).collect();
+        self.weather_lat = self.weather_lat.filter(|v| v.is_finite() && v.abs() <= 90.0);
+        self.weather_lon = self.weather_lon.filter(|v| v.is_finite() && v.abs() <= 180.0);
+        self
+    }
+}
+
+static SETTINGS: RwLock<Option<Settings>> = RwLock::new(None);
+
+fn file() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("dynamic-island").join("settings.json"))
+}
+
+pub fn load() {
+    let loaded = file()
+        .and_then(|f| fs::read_to_string(f).ok())
+        .and_then(|s| serde_json::from_str::<Settings>(&s).ok())
+        .map(Settings::sanitize)
+        .unwrap_or_default();
+    if let Ok(mut s) = SETTINGS.write() {
+        *s = Some(loaded);
+    }
+}
+
+pub fn get() -> Settings {
+    SETTINGS.read().ok().and_then(|s| s.clone()).unwrap_or_default()
+}
+
+fn save(settings: &Settings) -> Result<(), String> {
+    let path = file().ok_or("sin carpeta APPDATA")?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    fs::write(path, json).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_settings() -> Settings {
+    get()
+}
+
+/// Aplica un cambio parcial, p. ej. `{ "theme": "light" }`.
+#[tauri::command]
+pub fn update_settings(app: AppHandle, patch: Value) -> Result<Settings, String> {
+    let old = get();
+    let mut merged = serde_json::to_value(&old).map_err(|e| e.to_string())?;
+    let Value::Object(current) = &mut merged else {
+        return Err("ajustes corruptos".into());
+    };
+    let Value::Object(patch) = patch else {
+        return Err("el cambio debe ser un objeto".into());
+    };
+    for (key, value) in patch {
+        if current.contains_key(&key) {
+            current.insert(key, value);
+        }
+    }
+    let new = serde_json::from_value::<Settings>(merged)
+        .map_err(|e| e.to_string())?
+        .sanitize();
+    save(&new)?;
+    if let Ok(mut s) = SETTINGS.write() {
+        *s = Some(new.clone());
+    }
+    let _ = app.emit("settings-changed", &new);
+    crate::apply_settings(&app, &old, &new);
+    Ok(new)
+}

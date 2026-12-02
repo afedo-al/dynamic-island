@@ -1,30 +1,45 @@
 # Dynamic Island para Windows
 
-Un Island en la parte superior de la pantalla que se adapta a **cualquier app**, más un dock que muestra tus ventanas abiertas.
+Un Island en la parte superior de la pantalla que se adapta a **cualquier app**, más un dock que reemplaza la barra de tareas de Windows.
 
 Hecho con **Tauri v2**: backend en Rust (APIs de Windows) y frontend en React + TypeScript, con animaciones de resorte de `motion`.
 
-## Qué hace hoy
+> Las ideas de algunas funciones se inspiran en otros proyectos de escritorio (como Bloom), pero todo el código, los textos, los iconos y el diseño de este repositorio son propios.
 
-- **Island**: una píldora que cambia de forma con animaciones de resorte. Fuera de la píldora, los clics pasan a la ventana de abajo.
-  - En reposo muestra la hora y la batería.
-  - Si hay música, muestra la carátula, el título y barras animadas, con un brillo del color de la carátula.
-  - Si hay una actividad (descarga, build, Pomodoro…), la muestra con su progreso.
-  - Al pasar el mouse se expande con tres pestañas:
-    - **Ahora**: reproductor (anterior, play/pausa, siguiente, progreso) y actividades.
-    - **Calendario**: vista del mes y temporizador **Pomodoro** de 25/5 min, que también aparece en la píldora mientras corre.
-    - **Control**: volumen, silencio, Wi-Fi, Bluetooth, batería, CPU y RAM.
-- **Música**: lee lo que suena en Windows (Spotify, navegadores, reproductores) mediante las Media Session (SMTC).
-- **API local**: cualquier programa puede mandarle cosas al Island con una petición HTTP (ver abajo).
-- **Dock**: ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
-  - **Apps ancladas**, que se guardan en `%APPDATA%\dynamic-island\pinned.json`.
-  - Magnificación al pasar el cursor, como en macOS, y un rebote al abrir una app.
-  - Clic: enfoca la ventana, la restaura o la minimiza. Si la app anclada está cerrada, la abre.
-  - Clic central: cierra la ventana.
-  - Clic derecho: menú con las ventanas de la app, *Abrir otra ventana*, *Anclar/Desanclar* y *Cerrar*.
-  - Se registra como **AppBar**, así que las ventanas maximizadas no quedan debajo.
-  - **Reemplaza la barra de tareas de Windows**: la oculta en todos los monitores y añade su propio botón de Inicio.
-- **Icono en la bandeja** con dos opciones: *Ocultar barra de Windows* (activar/desactivar) y *Salir*.
+## Qué hace
+
+### Island
+Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldora, los clics pasan a la ventana de abajo.
+
+- **En reposo**: hora, batería y clima.
+- **Música**: carátula, título y un **visualizador que reacciona al audio real** del sistema (captura WASAPI + FFT), con un brillo del color de la carátula.
+- **Volumen**: al subir o bajar el volumen, el Island se convierte en una barra con el nivel.
+- **Actividades**: descargas, builds, el Pomodoro… con su progreso y **botones de acción**.
+- **Al pasar el mouse** se expande con cuatro pestañas:
+  - **Ahora**: reproductor (anterior, play/pausa, siguiente, progreso) y actividades.
+  - **Agenda**: calendario del mes y temporizador **Pomodoro** de 25/5 min.
+  - **Archivos**: **arrastra archivos al Island** para tenerlos a mano. Clic para abrir, clic derecho para mostrarlos en su carpeta.
+  - **Control**: volumen, silencio, Wi-Fi, Bluetooth, batería, CPU y RAM.
+
+### Dock
+- Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
+- **Apps ancladas** que se abren aunque estén cerradas.
+- **Vista previa en vivo** de las ventanas al dejar el cursor sobre un icono (miniaturas DWM).
+- **Accesos rápidos**: Descargas, Documentos y Papelera. El icono de la papelera cambia si tiene algo.
+- **Win + 1…9** abre la app N del dock.
+- Dos modos: **fijo** (reserva su espacio, como la barra nativa) o **auto-ocultar** (aparece al llevar el cursor al borde inferior).
+- Magnificación al pasar el cursor y un rebote al abrir una app.
+- Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
+- **Reemplaza la barra de tareas de Windows**, con su propio botón de Inicio.
+
+### Ajustes
+Se abren desde el engranaje del Island o desde el icono de la bandeja (*Ajustes…*):
+
+- **General**: tema oscuro, claro o automático, color de acento y reloj de 24 h.
+- **Island**: visualizador, brillo ambiental, indicador de volumen, ciudad y unidad del clima, y recordar archivos.
+- **Dock**: ocultar la barra de Windows, modo, atajos Win+número, vista previa y accesos rápidos.
+
+Se guardan en `%APPDATA%\dynamic-island\settings.json` y se aplican al momento.
 
 ### Si te quedas sin barra de tareas
 
@@ -69,38 +84,54 @@ Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:47800/activity/build
 | `priority` | -100–100 | La más alta ocupa la píldora |
 | `ttl` | segundos | Se borra sola pasado ese tiempo |
 | `accent` | `#RRGGBB` | Color de acento |
+| `actions` | lista | Hasta 3 botones `{"id":"…","label":"…"}` |
+
+### Botones de acción
+
+```powershell
+# 1. Publicar una actividad con botones
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity -ContentType "application/json" `
+  -Body '{"id":"deploy","title":"Build listo","actions":[{"id":"ok","label":"Desplegar"},{"id":"no","label":"Luego"}]}'
+
+# 2. Preguntar qué botones se pulsaron (devuelve y vacía la lista)
+Invoke-RestMethod http://127.0.0.1:47800/activity/deploy/actions
+# → { "actions": ["ok"] }
+```
 
 Para ver una demo: `.\scripts\demo.ps1`.
 
 ## Estructura
 
 ```
-src/island/        Island (React)
+src/island/        Island (React) y sus paneles
 src/dock/          Dock (React)
+src/preview/       Tarjetas de vista previa de ventanas
+src/settings/      Ventana de ajustes
+src/shared/        Tema, ajustes y utilidades compartidas
 src-tauri/src/
-  main.rs          arranque, bandeja, limpieza al salir
-  island.rs        posición y detección de hover (clics pasan a través)
-  appbar.rs        registro del dock como AppBar de Windows
-  taskbar.rs       ocultar/restaurar la barra nativa (con marcador anti-crash)
-  media.rs         música del sistema (SMTC) y sus controles
-  system.rs        batería, CPU, RAM (+ volumen vía audio.rs)
-  radios.rs        Wi-Fi y Bluetooth
-  pins.rs          apps ancladas y lanzarlas
-  win.rs           enumerar ventanas, iconos, activar/cerrar
+  main.rs            arranque, bandeja, limpieza al salir, aplicar ajustes
+  settings.rs        ajustes persistentes
+  island.rs          posición y detección de hover (clics pasan a través)
+  appbar.rs          dock fijo (AppBar) o auto-ocultar
+  taskbar.rs         ocultar/restaurar la barra nativa (con marcador anti-crash)
+  media.rs           música del sistema (SMTC) y sus controles
+  visualizer.rs      captura de audio (WASAPI loopback) + FFT
+  audio.rs           volumen y aviso de cambios
+  system.rs          batería, CPU y RAM
+  radios.rs          Wi-Fi y Bluetooth
+  previews.rs        miniaturas en vivo (DWM)
+  shelf.rs           lista de archivos del Island
+  extras.rs          Descargas, Documentos y Papelera
+  hotkeys.rs         Win + 1…9
+  pins.rs            apps ancladas y lanzarlas
+  win.rs             enumerar ventanas, iconos, activar/cerrar
   window_watcher.rs  hooks de Windows → evento `windows-changed`
   events_server.rs   API local en el puerto 47800
 ```
 
-## Próximos pasos (lo que aún falta respecto a Bloom)
+## Pendiente
 
-1. **Visualizador real**: capturar el audio del sistema con WASAPI. Hoy las barras son decorativas.
-2. **Previews de ventanas** al pasar el cursor por el dock (miniaturas DWM).
-3. **HUD de volumen y brillo** que reemplace al de Windows, y control de brillo.
-4. **Modos del dock y del Island**: fijo, inteligente (se oculta) y asomar.
-5. **Shelf**: arrastrar archivos al Island para tenerlos a mano.
-6. **Ventana de ajustes**: tema claro/oscuro/adaptativo, escala, módulos y formato 24 h.
-7. **Atajos Win+1…9** para las apps ancladas.
-8. **Extras del dock**: unidades, carpetas y papelera.
-9. **Clima** en la píldora.
-10. **Acciones** en las actividades de la API, con botones que avisan a la app que las envió.
-11. Dock en cada monitor y bandeja del sistema propia.
+- Control de **brillo** de pantalla.
+- Ocultar el indicador de volumen nativo de Windows. Hoy se ven los dos.
+- Arrastrar archivos **desde** el Island hacia otras apps. Hoy solo se pueden soltar en él.
+- Dock en cada monitor y bandeja del sistema propia.

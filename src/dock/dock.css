@@ -105,6 +105,10 @@
   background: var(--text-dim);
 }
 
+:root[data-theme="light"] .dot.on {
+  box-shadow: none;
+}
+
 .dot.on {
   background: var(--text);
   box-shadow: 0 0 6px rgb(255 255 255 / 0.6);

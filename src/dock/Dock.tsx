@@ -11,6 +11,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Menu } from "@tauri-apps/api/menu";
 import type { PinnedApp, WindowInfo } from "../shared/types";
 import { useTauriEvent } from "../shared/useTauriEvent";
+import { useSettings } from "../shared/useSettings";
 
 /** Una entrada del dock: app anclada, abierta, o ambas. */
 interface Item {
@@ -70,18 +71,63 @@ function useItems(windows: WindowInfo[], pinned: PinnedApp[]): Item[] {
   }, [windows, pinned]);
 }
 
+/** Abre la app si está cerrada; si no, enfoca su ventana (rotando si hay varias). */
+function openItem(item: Item) {
+  if (item.windows.length === 0) {
+    invoke("launch_app", { path: item.path }).catch(() => {});
+    return;
+  }
+  const ws = item.windows;
+  const current = ws.findIndex((w) => w.active);
+  const target = ws.length > 1 && current >= 0 ? ws[(current + 1) % ws.length] : ws[0];
+  invoke("activate_window", { hwnd: target.hwnd }).catch(() => {});
+}
+
+interface Extra {
+  id: string;
+  name: string;
+  icon: string | null;
+  full: boolean | null;
+}
+
+/** Descargas, Documentos y Papelera (la papelera cambia de icono si tiene algo). */
+function useExtras(enabled: boolean) {
+  const [extras, setExtras] = useState<Extra[]>([]);
+  useEffect(() => {
+    if (!enabled) {
+      setExtras([]);
+      return;
+    }
+    const load = () => invoke<Extra[]>("get_dock_extras").then(setExtras).catch(() => {});
+    load();
+    const t = window.setInterval(load, 15_000);
+    return () => window.clearInterval(t);
+  }, [enabled]);
+  return extras;
+}
+
 export function Dock() {
+  const [settings] = useSettings();
   const [windows, setWindows] = useState<WindowInfo[]>([]);
   const [pinned, savePinned] = usePinned();
+  const [visible, setVisible] = useState(true);
   const mouseX = useMotionValue(Infinity);
+  const extras = useExtras(settings.dockExtras);
 
   useEffect(() => {
     invoke<WindowInfo[]>("list_windows").then(setWindows).catch(() => {});
   }, []);
   useTauriEvent<WindowInfo[]>("windows-changed", setWindows);
+  useTauriEvent<boolean>("dock-visibility", setVisible);
 
   const items = useItems(windows, pinned);
   const firstUnpinned = items.findIndex((i) => !i.pinned);
+
+  // Win + número: la app N del dock.
+  useTauriEvent<number>("dock-hotkey", (n) => {
+    const item = items[n - 1];
+    if (item) openItem(item);
+  });
 
   const togglePin = (item: Item) => {
     if (item.pinned) savePinned(pinned.filter((p) => keyOf(p.path) !== item.key));
@@ -93,6 +139,8 @@ export function Dock() {
       <motion.div
         className="dock shine"
         layout
+        initial={false}
+        animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0 }}
         transition={spring}
         onMouseMove={(e) => mouseX.set(e.clientX)}
         onMouseLeave={() => mouseX.set(Infinity)}
@@ -102,8 +150,18 @@ export function Dock() {
         <AnimatePresence initial={false}>
           {items.map((item, i) => [
             i === firstUnpinned && firstUnpinned > 0 && <motion.span layout key="sep-pinned" className="separator" />,
-            <DockItem key={item.key} item={item} mouseX={mouseX} onTogglePin={() => togglePin(item)} />,
+            <DockItem
+              key={item.key}
+              item={item}
+              mouseX={mouseX}
+              previews={settings.dockPreviews}
+              onTogglePin={() => togglePin(item)}
+            />,
           ])}
+          {extras.length > 0 && <motion.span layout key="sep-extras" className="separator" />}
+          {extras.map((x) => (
+            <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
+          ))}
         </AnimatePresence>
       </motion.div>
     </div>
@@ -151,9 +209,44 @@ function StartButton({ mouseX }: { mouseX: MotionValue<number> }) {
   );
 }
 
-function DockItem({ item, mouseX, onTogglePin }: { item: Item; mouseX: MotionValue<number>; onTogglePin: () => void }) {
+/** Acceso rápido (carpeta o papelera). */
+function ExtraItem({ extra, mouseX }: { extra: Extra; mouseX: MotionValue<number> }) {
+  const { ref, size } = useMagnify(mouseX);
+  return (
+    <motion.button
+      ref={ref}
+      layout
+      className="item extra"
+      title={extra.full ? `${extra.name} (con elementos)` : extra.name}
+      style={{ width: size, height: size }}
+      onClick={() => invoke("open_extra", { id: extra.id }).catch(() => {})}
+      initial={{ opacity: 0, scale: 0.3 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.3 }}
+      whileTap={{ scale: 0.88 }}
+      transition={spring}
+    >
+      <span className="item-icon">
+        {extra.icon ? <img src={extra.icon} alt="" draggable={false} /> : <span className="fallback">{extra.name[0]}</span>}
+      </span>
+    </motion.button>
+  );
+}
+
+function DockItem({
+  item,
+  mouseX,
+  previews,
+  onTogglePin,
+}: {
+  item: Item;
+  mouseX: MotionValue<number>;
+  previews: boolean;
+  onTogglePin: () => void;
+}) {
   const { ref, size } = useMagnify(mouseX);
   const [bounce, setBounce] = useState(0);
+  const hoverTimer = useRef<number>(undefined);
   const running = item.windows.length > 0;
   const active = item.windows.some((w) => w.active);
   const canLaunch = !!item.path && !isUwpHost(item.path);
@@ -164,13 +257,26 @@ function DockItem({ item, mouseX, onTogglePin }: { item: Item; mouseX: MotionVal
   };
 
   const onClick = () => {
+    window.clearTimeout(hoverTimer.current);
+    invoke("hide_previews").catch(() => {});
     if (!running) return launch();
-    const ws = item.windows;
-    // Varias ventanas de la misma app: el clic va rotando entre ellas.
-    const current = ws.findIndex((w) => w.active);
-    const target = ws.length > 1 && current >= 0 ? ws[(current + 1) % ws.length] : ws[0];
-    invoke("activate_window", { hwnd: target.hwnd }).catch(() => {});
+    openItem(item);
   };
+
+  // Dejar el cursor quieto sobre el icono muestra miniaturas en vivo de sus ventanas.
+  const onMouseEnter = () => {
+    if (!previews || !running) return;
+    hoverTimer.current = window.setTimeout(() => {
+      const rect = ref.current?.getBoundingClientRect();
+      if (!rect) return;
+      invoke("show_previews", {
+        hwnds: item.windows.map((w) => w.hwnd),
+        anchorX: rect.left,
+        anchorW: rect.width,
+      }).catch(() => {});
+    }, 450);
+  };
+  const onMouseLeave = () => window.clearTimeout(hoverTimer.current);
 
   const closeAll = () => item.windows.forEach((w) => invoke("close_window", { hwnd: w.hwnd }).catch(() => {}));
 
@@ -216,6 +322,8 @@ function DockItem({ item, mouseX, onTogglePin }: { item: Item; mouseX: MotionVal
       className={`item ${active ? "active" : ""}`}
       title={tooltip}
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       onAuxClick={onAuxClick}
       onContextMenu={onContextMenu}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}

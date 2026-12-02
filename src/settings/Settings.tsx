@@ -1,0 +1,283 @@
+import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useSettings, type Settings } from "../shared/useSettings";
+
+type Section = "general" | "island" | "dock";
+
+const SECTIONS: { id: Section; label: string; icon: string }[] = [
+  { id: "general", label: "General", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" },
+  { id: "island", label: "Island", icon: "M7 4h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zM5 17h14M8 20h8" },
+  { id: "dock", label: "Dock", icon: "M3 16h18v4H3zM6 12h3v4H6zM10.5 9h3v7h-3zM15 11h3v5h-3z" },
+];
+
+const ACCENTS = ["#6e8bff", "#a78bfa", "#f472b6", "#fb7185", "#fb923c", "#facc15", "#34d399", "#22d3ee"];
+
+export function SettingsApp() {
+  const [settings, update] = useSettings();
+  const [section, setSection] = useState<Section>("general");
+
+  return (
+    <div className="settings">
+      <aside>
+        <div className="brand">
+          <span className="brand-pill" />
+          <span>Dynamic Island</span>
+        </div>
+        <nav>
+          {SECTIONS.map((s) => (
+            <button key={s.id} className={section === s.id ? "active" : ""} onClick={() => setSection(s.id)}>
+              {section === s.id && <motion.span layoutId="nav-highlight" className="nav-highlight" />}
+              <svg viewBox="0 0 24 24"><path d={s.icon} /></svg>
+              <span>{s.label}</span>
+            </button>
+          ))}
+        </nav>
+        <p className="footnote">Los cambios se aplican al momento.</p>
+      </aside>
+
+      <main>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={section}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
+          >
+            {section === "general" && <General s={settings} update={update} />}
+            {section === "island" && <IslandSection s={settings} update={update} />}
+            {section === "dock" && <DockSection s={settings} update={update} />}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
+
+type Props = { s: Settings; update: (p: Partial<Settings>) => void };
+
+function General({ s, update }: Props) {
+  return (
+    <>
+      <h1>General</h1>
+      <Group title="Apariencia">
+        <Row label="Tema" hint="Automático sigue el modo claro/oscuro de Windows.">
+          <Segmented
+            value={s.theme}
+            options={[["dark", "Oscuro"], ["light", "Claro"], ["auto", "Automático"]]}
+            onChange={(theme) => update({ theme })}
+          />
+        </Row>
+        <Row label="Color de acento">
+          <div className="swatches">
+            {ACCENTS.map((c) => (
+              <button
+                key={c}
+                className={`swatch ${s.accent === c ? "on" : ""}`}
+                style={{ background: c }}
+                aria-label={`Acento ${c}`}
+                onClick={() => update({ accent: c })}
+              />
+            ))}
+            <label className="swatch custom" title="Color personalizado">
+              <input type="color" value={s.accent} onChange={(e) => update({ accent: e.target.value })} />
+            </label>
+          </div>
+        </Row>
+      </Group>
+      <Group title="Reloj">
+        <Row label="Formato de 24 horas">
+          <Toggle on={s.clock24} onChange={(clock24) => update({ clock24 })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function IslandSection({ s, update }: Props) {
+  return (
+    <>
+      <h1>Island</h1>
+      <Group title="Música">
+        <Row label="Visualizador de audio" hint="Barras que reaccionan al sonido real del sistema.">
+          <Toggle on={s.visualizer} onChange={(visualizer) => update({ visualizer })} />
+        </Row>
+        <Row label="Brillo ambiental" hint="Tiñe el Island con el color de la carátula.">
+          <Toggle on={s.ambient} onChange={(ambient) => update({ ambient })} />
+        </Row>
+      </Group>
+      <Group title="Avisos">
+        <Row label="Indicador de volumen" hint="El Island muestra el nivel al cambiar el volumen.">
+          <Toggle on={s.volumeHud} onChange={(volumeHud) => update({ volumeHud })} />
+        </Row>
+      </Group>
+      <Group title="Clima">
+        <WeatherCity s={s} update={update} />
+        <Row label="Unidad">
+          <Segmented value={s.tempUnit} options={[["c", "°C"], ["f", "°F"]]} onChange={(tempUnit) => update({ tempUnit })} />
+        </Row>
+      </Group>
+      <Group title="Archivos">
+        <Row label="Recordar archivos" hint="Conserva la lista de archivos al reiniciar.">
+          <Toggle on={s.shelfPersist} onChange={(shelfPersist) => update({ shelfPersist })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function DockSection({ s, update }: Props) {
+  return (
+    <>
+      <h1>Dock</h1>
+      <Group title="Comportamiento">
+        <Row label="Ocultar la barra de tareas de Windows" hint="El dock la reemplaza. Se restaura al salir.">
+          <Toggle on={s.hideTaskbar} onChange={(hideTaskbar) => update({ hideTaskbar })} />
+        </Row>
+        <Row label="Modo" hint="Auto-ocultar: aparece al llevar el cursor al borde inferior.">
+          <Segmented
+            value={s.dockMode}
+            options={[["fixed", "Fijo"], ["autohide", "Auto-ocultar"]]}
+            onChange={(dockMode) => update({ dockMode })}
+          />
+        </Row>
+        <Row label="Atajos Win + 1…9" hint="Abren las apps del dock por orden. Requiere ocultar la barra.">
+          <Toggle on={s.winHotkeys} onChange={(winHotkeys) => update({ winHotkeys })} />
+        </Row>
+      </Group>
+      <Group title="Contenido">
+        <Row label="Vista previa de ventanas" hint="Miniaturas en vivo al dejar el cursor sobre un icono.">
+          <Toggle on={s.dockPreviews} onChange={(dockPreviews) => update({ dockPreviews })} />
+        </Row>
+        <Row label="Accesos rápidos" hint="Descargas, Documentos y Papelera al final del dock.">
+          <Toggle on={s.dockExtras} onChange={(dockExtras) => update({ dockExtras })} />
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+interface Place {
+  name: string;
+  admin1?: string;
+  country?: string;
+  latitude: number;
+  longitude: number;
+}
+
+/** Buscador de ciudad (Open-Meteo, sin clave). Solo se envía el texto buscado. */
+function WeatherCity({ s, update }: Props) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const search = async () => {
+    if (!query.trim()) return;
+    setError(null);
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?count=5&language=es&name=${encodeURIComponent(query.trim())}`;
+      const data = await (await fetch(url)).json();
+      setResults(data.results ?? []);
+    } catch {
+      setError("No se pudo buscar. ¿Hay conexión?");
+    }
+  };
+
+  const choose = (p: Place) => {
+    update({ weatherCity: [p.name, p.country].filter(Boolean).join(", "), weatherLat: p.latitude, weatherLon: p.longitude });
+    setResults(null);
+    setQuery("");
+  };
+
+  return (
+    <div className="row column">
+      <div className="row-text">
+        <span className="row-label">Ciudad</span>
+        <span className="row-hint">
+          {s.weatherCity ? `Mostrando el clima de ${s.weatherCity}.` : "Elige una ciudad para ver el clima en el Island."}
+        </span>
+      </div>
+      <form
+        className="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          search();
+        }}
+      >
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar ciudad…" />
+        <button type="submit">Buscar</button>
+        {s.weatherCity && (
+          <button type="button" className="ghost" onClick={() => update({ weatherCity: "", weatherLat: null, weatherLon: null })}>
+            Quitar
+          </button>
+        )}
+      </form>
+      {error && <p className="error">{error}</p>}
+      {results && (
+        <ul className="results">
+          {results.length === 0 && <li className="none">Sin resultados</li>}
+          {results.map((p) => (
+            <li key={`${p.latitude},${p.longitude}`}>
+              <button onClick={() => choose(p)}>
+                <strong>{p.name}</strong>
+                <span>{[p.admin1, p.country].filter(Boolean).join(", ")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---- Controles ----
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="group">
+      <h2>{title}</h2>
+      <div className="card">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="row">
+      <div className="row-text">
+        <span className="row-label">{label}</span>
+        {hint && <span className="row-hint">{hint}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      <motion.span className="knob" layout transition={{ type: "spring", stiffness: 600, damping: 34 }} />
+    </button>
+  );
+}
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="segmented" role="radiogroup">
+      {options.map(([v, label]) => (
+        <button key={v} role="radio" aria-checked={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>
+          {value === v && <motion.span layoutId={`seg-${options.map((o) => o[0]).join("")}`} className="seg-highlight" />}
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

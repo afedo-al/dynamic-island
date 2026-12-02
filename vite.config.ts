@@ -14,6 +14,8 @@ export default defineConfig({
       input: {
         island: resolve(import.meta.dirname, "index.html"),
         dock: resolve(import.meta.dirname, "dock.html"),
+        preview: resolve(import.meta.dirname, "preview.html"),
+        settings: resolve(import.meta.dirname, "settings.html"),
       },
     },
   },

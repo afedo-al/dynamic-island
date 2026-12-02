@@ -1,6 +1,12 @@
 //! Volumen del dispositivo de salida predeterminado (Core Audio).
 
+use std::thread;
+use std::time::{Duration, Instant};
+
 use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+
+use crate::settings;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
@@ -37,6 +43,43 @@ pub fn read() -> Option<Volume> {
             muted: ep.GetMute().ok()?.as_bool(),
         })
     }
+}
+
+/// Vigila el volumen (cada 100 ms) para el HUD del Island. Reabre el
+/// dispositivo cada pocos segundos por si cambió la salida predeterminada.
+pub fn start_watcher(app: AppHandle) {
+    thread::spawn(move || {
+        ensure_com();
+        let mut ep: Option<IAudioEndpointVolume> = None;
+        let mut opened = Instant::now();
+        let mut last: Option<Volume> = None;
+        loop {
+            thread::sleep(Duration::from_millis(100));
+            if ep.is_none() || opened.elapsed() > Duration::from_secs(4) {
+                ep = endpoint().ok();
+                opened = Instant::now();
+            }
+            let Some(e) = &ep else { continue };
+            let read = unsafe {
+                match (e.GetMasterVolumeLevelScalar(), e.GetMute()) {
+                    (Ok(level), Ok(muted)) => Some(Volume {
+                        level: (level * 100.0).round() / 100.0,
+                        muted: muted.as_bool(),
+                    }),
+                    _ => None,
+                }
+            };
+            match read {
+                Some(v) => {
+                    if last.is_some() && last != Some(v) && settings::get().volume_hud {
+                        let _ = app.emit_to("island", "volume-change", v);
+                    }
+                    last = Some(v);
+                }
+                None => ep = None,
+            }
+        }
+    });
 }
 
 #[tauri::command]

@@ -9,6 +9,7 @@ export interface Activity {
   priority?: number;
   ttl?: number;
   accent?: string;
+  actions?: { id: string; label: string }[];
 }
 
 /** Lo que suena en Windows (src-tauri/src/media.rs). */

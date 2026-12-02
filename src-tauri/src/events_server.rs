@@ -7,7 +7,9 @@
 //! Solo escucha en localhost. Se rechazan peticiones con cabecera `Origin` para
 //! que una página web abierta en el navegador no pueda escribir en el Island.
 
+use std::collections::HashMap;
 use std::io::Read;
+use std::sync::Mutex;
 use std::thread;
 
 use serde::{Deserialize, Serialize};
@@ -41,7 +43,22 @@ pub struct Activity {
     /// Color de acento, formato #RGB o #RRGGBB.
     #[serde(default)]
     accent: Option<String>,
+    /// Hasta 3 botones. Al pulsarlos, la app los recoge con
+    /// GET /activity/<id>/actions.
+    #[serde(default)]
+    actions: Option<Vec<ActionButton>>,
 }
+
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ActionButton {
+    id: String,
+    label: String,
+}
+
+/// Botones pulsados que la app todavía no recogió, por actividad.
+static PENDING: Mutex<Option<HashMap<String, Vec<String>>>> = Mutex::new(None);
+const MAX_PENDING: usize = 20;
 
 fn valid_id(id: &str) -> bool {
     !id.is_empty()
@@ -77,8 +94,37 @@ impl Activity {
         self.priority = self.priority.map(|p| p.clamp(-100, 100));
         self.ttl = self.ttl.map(|t| t.min(86_400));
         self.accent = self.accent.filter(|c| valid_color(c));
+        self.actions = self.actions.map(|list| {
+            list.into_iter()
+                .filter(|a| valid_id(&a.id) && !a.label.trim().is_empty())
+                .take(3)
+                .map(|a| ActionButton { id: a.id, label: clip(a.label, 24) })
+                .collect()
+        });
         Ok(self)
     }
+}
+
+/// El Island avisa que se pulsó un botón de una actividad.
+#[tauri::command]
+pub fn activity_action(activity_id: String, action_id: String) -> Result<(), String> {
+    if !valid_id(&activity_id) || !valid_id(&action_id) {
+        return Err("id inválido".into());
+    }
+    let mut pending = PENDING.lock().map_err(|e| e.to_string())?;
+    let queue = pending.get_or_insert_with(HashMap::new).entry(activity_id).or_default();
+    if queue.len() < MAX_PENDING {
+        queue.push(action_id);
+    }
+    Ok(())
+}
+
+fn take_actions(activity_id: &str) -> Vec<String> {
+    PENDING
+        .lock()
+        .ok()
+        .and_then(|mut p| p.as_mut().and_then(|m| m.remove(activity_id)))
+        .unwrap_or_default()
 }
 
 pub fn start(app: AppHandle) {
@@ -136,6 +182,14 @@ fn handle(app: &AppHandle, mut req: Request) {
                 }
                 Err(e) => error(req, 400, &e),
             }
+        }
+
+        (Method::Get, path) if path.starts_with("/activity/") && path.ends_with("/actions") => {
+            let id = &path["/activity/".len()..path.len() - "/actions".len()];
+            if !valid_id(id) {
+                return error(req, 400, "id inválido");
+            }
+            reply(req, 200, serde_json::json!({ "actions": take_actions(id) }).to_string())
         }
 
         (Method::Delete, path) if path.starts_with("/activity/") => {

@@ -63,30 +63,41 @@ function Artwork({ media, size, radius, glow }: { media: MediaState; size: numbe
   );
 }
 
-/** Barras animadas con el color de la carátula. Decorativas: aún no se analiza el audio real. */
-export function Bars({ playing }: { playing: boolean }) {
+/**
+ * Barras con el color de la carátula. Con `levels` (audio real del sistema)
+ * siguen al sonido; sin ellos, usan una animación de reserva.
+ */
+export function Bars({ playing, levels, max = 15 }: { playing: boolean; levels?: number[] | null; max?: number }) {
+  const live = playing && !!levels;
   return (
-    <span className={`bars ${playing ? "playing" : ""}`} aria-hidden="true">
+    <span className={`bars ${playing && !live ? "playing" : ""} ${live ? "live" : ""}`} aria-hidden="true">
       {[0, 1, 2, 3, 4].map((i) => (
-        <span key={i} style={{ animationDelay: `${i * -0.19}s`, animationDuration: `${0.7 + (i % 3) * 0.17}s` }} />
+        <span
+          key={i}
+          style={
+            live
+              ? { height: `${3 + levels![i] * (max - 3)}px` }
+              : { animationDelay: `${i * -0.19}s`, animationDuration: `${0.7 + (i % 3) * 0.17}s` }
+          }
+        />
       ))}
     </span>
   );
 }
 
 /** Píldora: carátula + título + barras. */
-export function MediaCompact({ media }: { media: MediaState }) {
+export function MediaCompact({ media, levels }: { media: MediaState; levels?: number[] | null }) {
   return (
     <>
       <Artwork media={media} size={24} radius={7} glow />
       <span className="title">{media.title}</span>
-      <Bars playing={media.playing} />
+      <Bars playing={media.playing} levels={levels} />
     </>
   );
 }
 
 /** Tarjeta completa con controles (Island expandido). */
-export function MediaCard({ media }: { media: MediaState }) {
+export function MediaCard({ media, levels }: { media: MediaState; levels?: number[] | null }) {
   const position = usePosition(media);
   const progress = media.durationMs > 0 ? position / media.durationMs : 0;
   const call = (cmd: string) => () => invoke(cmd).catch(() => {});
@@ -99,7 +110,7 @@ export function MediaCard({ media }: { media: MediaState }) {
           <span className="title">{media.title}</span>
           <span className="subtitle">{media.artist || media.album}</span>
           <span className="source">
-            <Bars playing={media.playing} /> {sourceName(media.source)}
+            <Bars playing={media.playing} levels={levels} max={10} /> {sourceName(media.source)}
           </span>
         </div>
       </div>
