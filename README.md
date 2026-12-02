@@ -65,6 +65,10 @@ Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorb
 - Magnificación al pasar el cursor, brillo que se desliza bajo la app activa y entrada en cascada.
 - Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
 
+### Primera vez
+
+Al abrirla por primera vez aparece una **bienvenida** que pregunta si el dock debe reemplazar a la barra de Windows, cómo se comporta, si la app se encarga de las teclas de volumen y si debe abrirse al iniciar Windows. **Nada del sistema se toca antes de elegirlo.** Se puede volver a ver desde Ajustes → General.
+
 ### Personalización
 
 - **Tema**: oscuro, claro o automático (sigue a Windows), y color de acento.
@@ -98,6 +102,7 @@ Cuando haya versiones, se descargará el instalador `.exe` desde la sección **R
 |---|---|
 | Abrir el Island | Pasar el cursor por encima |
 | Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `dynamic-island.exe --settings` |
+| Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
 | Ver la letra | Island abierto → botón de letra junto a la canción |
 | Guardar un archivo en el Island | Arrastrarlo sobre la píldora |
 | Abrir la app N del dock | `Win` + `1`…`9` |
@@ -190,6 +195,7 @@ No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps anc
 La app oculta la barra de Windows mientras funciona y la restaura:
 
 - al salir desde el icono de la bandeja;
+- al apagar, reiniciar o cerrar sesión;
 - si la app falla (*panic*);
 - al volver a abrirla, si la vez anterior se cerró de golpe.
 

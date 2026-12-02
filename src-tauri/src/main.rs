@@ -13,8 +13,10 @@ mod media;
 mod pins;
 mod previews;
 mod radios;
+mod session;
 mod settings;
 mod shelf;
+mod startup;
 mod system;
 mod taskbar;
 mod visualizer;
@@ -46,7 +48,7 @@ pub fn is_label(target: &EventTarget, name: &str) -> bool {
 }
 
 /// Deja todo como estaba: libera el espacio de los docks y devuelve la barra nativa.
-fn cleanup() {
+pub(crate) fn cleanup() {
     hotkeys::set_enabled(false);
     hotkeys::set_volume_keys(false);
     appbar::remove();
@@ -105,6 +107,8 @@ fn main() {
             extras::open_extra,
             events_server::activity_action,
             open_settings,
+            open_welcome,
+            close_welcome,
         ])
         .setup(|app| {
             setup_tray(app)?;
@@ -123,6 +127,18 @@ fn main() {
             brightness::start(app.handle().clone());
             foreground::start(app.handle().clone());
             devices::start(app.handle().clone());
+            session::start();
+            // Si el inicio automático está activado, reescribir la ruta del
+            // ejecutable (por si la app se movió o se actualizó). Solo en release.
+            if settings::get().autostart && !cfg!(debug_assertions) {
+                if let Err(e) = startup::apply(true) {
+                    eprintln!("[inicio] {e}");
+                }
+            }
+            // Primera vez: bienvenida para elegir qué hace la app (nada se toca antes).
+            if !settings::get().onboarded {
+                show_welcome_async(app.handle());
+            }
             visualizer::start(app.handle().clone());
             hotkeys::start(app.handle().clone());
             // `dynamic-island.exe --settings` abre los ajustes al arrancar.
@@ -144,6 +160,11 @@ fn main() {
 /// Reacciona a un cambio de ajustes que afecta al backend.
 pub fn apply_settings(app: &AppHandle, old: &Settings, new: &Settings) {
     hotkeys::set_volume_keys(new.custom_volume_keys);
+    if old.autostart != new.autostart {
+        if let Err(e) = startup::apply(new.autostart) {
+            eprintln!("[inicio] {e}");
+        }
+    }
     if old.hide_taskbar != new.hide_taskbar
         || old.dock_mode != new.dock_mode
         || old.dock_all_monitors != new.dock_all_monitors
@@ -292,6 +313,45 @@ fn show_settings(app: &AppHandle) {
 }
 
 /// Desde la bandeja (hilo de la interfaz): crear la ventana en otro hilo.
+/// Ventana de bienvenida (primera ejecución o desde Ajustes).
+fn show_welcome(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("welcome") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    if let Err(e) = WebviewWindowBuilder::new(app, "welcome", WebviewUrl::App("welcome.html".into()))
+        .title("Bienvenida · Dynamic Island")
+        .inner_size(720.0, 520.0)
+        .resizable(false)
+        .maximizable(false)
+        .center()
+        .focused(true)
+        .build()
+    {
+        eprintln!("[bienvenida] no se pudo abrir la ventana: {e}");
+    }
+}
+
+fn show_welcome_async(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || show_welcome(&app));
+}
+
+/// Async por la misma razón que `open_settings` (evita el bloqueo en Windows).
+#[tauri::command]
+async fn open_welcome(app: AppHandle) {
+    show_welcome(&app);
+}
+
+#[tauri::command]
+async fn close_welcome(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("welcome") {
+        let _ = w.destroy();
+    }
+}
+
 fn show_settings_async(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || show_settings(&app));

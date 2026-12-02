@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Permisos de las ventanas del Island y del Dock",
-  "windows": ["island", "dock", "dock-*", "preview", "settings"],
+  "windows": ["island", "dock", "dock-*", "preview", "settings", "welcome"],
   "permissions": ["core:default"]
 }

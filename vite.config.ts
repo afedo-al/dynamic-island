@@ -16,6 +16,7 @@ export default defineConfig({
         dock: resolve(import.meta.dirname, "dock.html"),
         preview: resolve(import.meta.dirname, "preview.html"),
         settings: resolve(import.meta.dirname, "settings.html"),
+        welcome: resolve(import.meta.dirname, "welcome.html"),
       },
     },
   },

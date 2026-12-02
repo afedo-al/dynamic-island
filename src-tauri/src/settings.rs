@@ -69,6 +69,10 @@ pub struct Settings {
     pub device_alerts: bool,
     /// Aviso de batería baja a partir de este porcentaje (0 = desactivado).
     pub low_battery: u8,
+    /// Ya se mostró la bienvenida (primera ejecución).
+    pub onboarded: bool,
+    /// Abrir la app al iniciar sesión en Windows.
+    pub autostart: bool,
 }
 
 pub const WIDGETS: [&str; 7] = ["weather", "worldclock", "moon", "battery", "system", "pomodoro", "nexttask"];
@@ -87,13 +91,14 @@ impl Default for Settings {
             weather_lon: None,
             temp_unit: "c".into(),
             shelf_persist: false,
-            hide_taskbar: true,
+            // Seguro por defecto: no se toca la barra hasta elegirlo en la bienvenida.
+            hide_taskbar: false,
             dock_mode: "fixed".into(),
             dock_previews: true,
             dock_extras: true,
             win_hotkeys: true,
             brightness_hud: true,
-            custom_volume_keys: true,
+            custom_volume_keys: false,
             dock_all_monitors: true,
             dock_own_windows: true,
             dock_status: true,
@@ -110,6 +115,8 @@ impl Default for Settings {
             hide_in_fullscreen: true,
             device_alerts: true,
             low_battery: 20,
+            onboarded: false,
+            autostart: false,
         }
     }
 }

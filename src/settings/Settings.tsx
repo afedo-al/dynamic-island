@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { invoke } from "@tauri-apps/api/core";
 import { useSettings, type Settings, type WidgetKind } from "../shared/useSettings";
 
 type Section = "general" | "island" | "dock";
@@ -152,6 +153,16 @@ function General({ s, update }: Props) {
             options={[["full", "Completas"], ["reduced", "Reducidas"]]}
             onChange={(motion) => update({ motion })}
           />
+        </Row>
+      </Group>
+      <Group title="Inicio">
+        <Row label="Abrir al iniciar Windows" hint="El Island y el dock estarán listos al encender el equipo.">
+          <Toggle on={s.autostart} onChange={(autostart) => update({ autostart })} />
+        </Row>
+        <Row label="Bienvenida" hint="Vuelve a ver la presentación y las opciones iniciales.">
+          <button className="plain-button" onClick={() => invoke("open_welcome").catch(() => {})}>
+            Abrir
+          </button>
         </Row>
       </Group>
       <Group title="Reloj">

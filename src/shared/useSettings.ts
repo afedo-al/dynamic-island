@@ -38,6 +38,8 @@ export interface Settings {
   hideInFullscreen: boolean;
   deviceAlerts: boolean;
   lowBattery: number;
+  onboarded: boolean;
+  autostart: boolean;
 }
 
 export type WidgetKind = "weather" | "worldclock" | "moon" | "battery" | "system" | "pomodoro" | "nexttask";
@@ -69,13 +71,13 @@ export const DEFAULT_SETTINGS: Settings = {
   weatherLon: null,
   tempUnit: "c",
   shelfPersist: false,
-  hideTaskbar: true,
+  hideTaskbar: false,
   dockMode: "fixed",
   dockPreviews: true,
   dockExtras: true,
   winHotkeys: true,
   brightnessHud: true,
-  customVolumeKeys: true,
+  customVolumeKeys: false,
   dockAllMonitors: true,
   dockOwnWindows: true,
   dockStatus: true,
@@ -92,6 +94,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hideInFullscreen: true,
   deviceAlerts: true,
   lowBattery: 20,
+  onboarded: false,
+  autostart: false,
 };
 
 function systemPrefersLight() {
