@@ -120,6 +120,10 @@ fn main() {
             brightness::start(app.handle().clone());
             visualizer::start(app.handle().clone());
             hotkeys::start(app.handle().clone());
+            // `dynamic-island.exe --settings` abre los ajustes al arrancar.
+            if std::env::args().any(|a| a == "--settings") {
+                show_settings_async(app.handle());
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -253,19 +257,39 @@ fn watch_monitors(app: AppHandle) {
 }
 
 /// Abre (o enfoca) la ventana de ajustes.
+///
+/// Tiene que ser `async`: en Windows, crear una ventana desde un comando
+/// síncrono (que corre en el hilo de la interfaz) bloquea su carga y la
+/// ventana se queda en blanco.
 #[tauri::command]
-fn open_settings(app: AppHandle) {
+async fn open_settings(app: AppHandle) {
+    show_settings(&app);
+}
+
+/// Crea la ventana de ajustes. Llamar fuera del hilo de la interfaz.
+fn show_settings(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("settings") {
         let _ = w.unminimize();
+        let _ = w.show();
         let _ = w.set_focus();
         return;
     }
-    let _ = WebviewWindowBuilder::new(&app, "settings", WebviewUrl::App("settings.html".into()))
+    if let Err(e) = WebviewWindowBuilder::new(app, "settings", WebviewUrl::App("settings.html".into()))
         .title("Ajustes · Dynamic Island")
         .inner_size(760.0, 600.0)
         .min_inner_size(620.0, 480.0)
         .center()
-        .build();
+        .focused(true)
+        .build()
+    {
+        eprintln!("[ajustes] no se pudo abrir la ventana: {e}");
+    }
+}
+
+/// Desde la bandeja (hilo de la interfaz): crear la ventana en otro hilo.
+fn show_settings_async(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || show_settings(&app));
 }
 
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -277,7 +301,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .menu(&menu)
         .tooltip("Dynamic Island")
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => open_settings(app.clone()),
+            "settings" => show_settings_async(app),
             "quit" => {
                 cleanup();
                 app.exit(0);
