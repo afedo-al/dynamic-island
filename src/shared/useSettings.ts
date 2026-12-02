@@ -31,7 +31,12 @@ export interface Settings {
   motion: "full" | "reduced";
   lyrics: boolean;
   lyricsInPill: boolean;
+  widgetA: WidgetKind;
+  widgetB: WidgetKind;
+  worldClockTz: string;
 }
+
+export type WidgetKind = "weather" | "worldclock" | "moon" | "battery" | "system" | "pomodoro" | "nexttask";
 
 export type IslandStyle =
   | "classic"
@@ -75,6 +80,9 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: "full",
   lyrics: true,
   lyricsInPill: true,
+  widgetA: "worldclock",
+  widgetB: "moon",
+  worldClockTz: "America/New_York",
 };
 
 function systemPrefersLight() {

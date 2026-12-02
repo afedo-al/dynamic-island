@@ -15,9 +15,13 @@ import { useAudioLevels, useShelf, useHud, useWeather, weatherInfo, type Hud } f
 import { CalendarPanel } from "./panels/CalendarPanel";
 import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
+import { TodayPanel, todayHeight } from "./panels/TodayPanel";
+import { useTasks } from "./useTasks";
 
 type Mode = "compact" | "music" | "active" | "hud" | "charging" | "expanded";
-type Tab = "now" | "calendar" | "files" | "control";
+type Tab = "today" | "now" | "calendar" | "files" | "control";
+/** Devuelve true si la acción se resolvió dentro del Island. */
+type ActionHandler = (activityId: string, actionId: string) => boolean;
 
 const TOP = 6;
 const EXPANDED_W = 440;
@@ -41,7 +45,8 @@ const fade = {
 };
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "now", label: "Ahora", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4v5l3.5 2" },
+  { id: "today", label: "Hoy", icon: "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" },
+  { id: "now", label: "Música", icon: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
   { id: "calendar", label: "Agenda", icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" },
   { id: "files", label: "Archivos", icon: "M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" },
   { id: "control", label: "Control", icon: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6" },
@@ -96,13 +101,15 @@ export function Island() {
   const media = useMedia();
   const system = useSystem();
   const pomodoro = usePomodoro();
+  const tasks = useTasks();
+  const [addingTask, setAddingTask] = useState(false);
   const levels = useAudioLevels();
   const hud = useHud();
   const weather = useWeather(settings);
   const shelf = useShelf();
   const hover = useHover();
   const now = useClock();
-  const [tab, setTab] = useState<Tab>("now");
+  const [tab, setTab] = useState<Tab>("today");
   const lyrics = useLyrics(media, settings.lyrics);
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const showLyrics = lyricsOpen && !!lyrics;
@@ -114,8 +121,8 @@ export function Island() {
   }, [shelf.dragging]);
 
   const activities = useMemo(
-    () => [...pomodoroActivities(pomodoro), ...external].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
-    [pomodoro, external],
+    () => [...tasks.reminders, ...pomodoroActivities(pomodoro), ...external].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
+    [pomodoro, external, tasks.reminders],
   );
   const top = activities[0];
   const pulse = useArrivalPulse(activities);
@@ -159,7 +166,8 @@ export function Island() {
     if (mode !== "expanded") return { ...PILLS[mode], r: PILLS[mode].h / 2 };
     const actionRows = (list: Activity[]) => list.reduce((n, a) => n + (a.actions?.length ? 34 : 0), 0);
     let content: number;
-    if (tab === "calendar") content = 206;
+    if (tab === "today") content = todayHeight(tasks, addingTask);
+    else if (tab === "calendar") content = 206;
     else if (tab === "control") content = 206; // volumen + brillo + mosaicos + medidores
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
@@ -172,7 +180,7 @@ export function Island() {
       content = 48 + (shown.length ? shown.length * 46 + actionRows(shown) : 40);
     }
     return { w: EXPANDED_W, h: CHROME_H + content, r: 32 };
-  }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging, showLyrics]);
+  }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging, showLyrics, tasks, addingTask]);
 
   // Forma: píldora flotante, muesca pegada arriba o esquinas suaves.
   const shape = settings.islandShape;
@@ -357,12 +365,26 @@ export function Island() {
                     key={t.id}
                     role="tab"
                     aria-selected={tab === t.id}
+                    title={t.label}
+                    aria-label={t.label}
                     className={tab === t.id ? "active" : ""}
                     onClick={() => setTab(t.id)}
                   >
                     {tab === t.id && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={morph} />}
                     <svg viewBox="0 0 24 24"><path d={t.icon} /></svg>
-                    <span>{t.label}</span>
+                    <AnimatePresence initial={false}>
+                      {tab === t.id && (
+                        <motion.span
+                          className="tab-label"
+                          initial={{ width: 0, opacity: 0 }}
+                          animate={{ width: "auto", opacity: 1 }}
+                          exit={{ width: 0, opacity: 0 }}
+                          transition={morph}
+                        >
+                          {t.label}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </button>
                 ))}
                 <button className="gear" aria-label="Ajustes" title="Ajustes" onClick={() => invoke("open_settings").catch(() => {})}>
@@ -383,6 +405,19 @@ export function Island() {
                       now={now}
                       time={time}
                       weather={wx && weather ? `${wx.icon} ${weather.temp}° · ${wx.label}` : null}
+                      onAction={tasks.handleAction}
+                    />
+                  )}
+                  {tab === "today" && (
+                    <TodayPanel
+                      now={now}
+                      settings={settings}
+                      weather={weather}
+                      system={system}
+                      pomodoro={pomodoro}
+                      tasks={tasks}
+                      adding={addingTask}
+                      setAdding={setAddingTask}
                     />
                   )}
                   {tab === "calendar" && <CalendarPanel pomodoro={pomodoro} />}
@@ -539,6 +574,7 @@ function NowPanel({
   now,
   time,
   weather,
+  onAction,
 }: {
   media: ReturnType<typeof useMedia>;
   lyrics: Lyrics | null;
@@ -549,6 +585,7 @@ function NowPanel({
   now: Date;
   time: string;
   weather: string | null;
+  onAction: ActionHandler;
 }) {
   if (media) {
     return (
@@ -562,7 +599,7 @@ function NowPanel({
         />
         {activities.length > 0 && (
           <ul className="activity-list">
-            {activities.slice(0, lyricsOpen ? 1 : 2).map((a) => <ActivityRow key={a.id} activity={a} />)}
+            {activities.slice(0, lyricsOpen ? 1 : 2).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
           </ul>
         )}
       </>
@@ -582,7 +619,7 @@ function NowPanel({
         </p>
       ) : (
         <ul className="activity-list">
-          {activities.slice(0, 3).map((a) => <ActivityRow key={a.id} activity={a} />)}
+          {activities.slice(0, 3).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
         </ul>
       )}
     </>
@@ -605,11 +642,14 @@ function ActivityIcon({ activity, live = false }: { activity: Activity; live?: b
   );
 }
 
-function ActivityRow({ activity }: { activity: Activity }) {
+function ActivityRow({ activity, onAction }: { activity: Activity; onAction?: ActionHandler }) {
   const [sent, setSent] = useState<string | null>(null);
   const press = (actionId: string) => {
     setSent(actionId);
-    invoke("activity_action", { activityId: activity.id, actionId }).catch(() => {});
+    // Acciones propias del Island (tareas); el resto va a la app que creó la actividad.
+    if (!onAction?.(activity.id, actionId)) {
+      invoke("activity_action", { activityId: activity.id, actionId }).catch(() => {});
+    }
     window.setTimeout(() => setSent(null), 1200);
   };
   return (

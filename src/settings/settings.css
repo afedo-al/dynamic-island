@@ -655,3 +655,27 @@ h2 {
   height: 2px;
   background: rgb(255 255 255 / 0.25);
 }
+
+/* Desplegables */
+.select {
+  height: 32px;
+  min-width: 190px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  outline: none;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] .select {
+  color-scheme: light;
+}
+
+.select:focus {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}

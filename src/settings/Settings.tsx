@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { useSettings, type Settings } from "../shared/useSettings";
+import { useSettings, type Settings, type WidgetKind } from "../shared/useSettings";
 
 type Section = "general" | "island" | "dock";
 
@@ -219,6 +219,21 @@ function IslandSection({ s, update }: Props) {
           <Toggle on={s.ambient} onChange={(ambient) => update({ ambient })} />
         </Row>
       </Group>
+      <Group title="Widgets de «Hoy»">
+        <Row label="Widget izquierdo">
+          <Select value={s.widgetA} options={WIDGET_OPTIONS} onChange={(widgetA) => update({ widgetA })} />
+        </Row>
+        <Row label="Widget derecho">
+          <Select value={s.widgetB} options={WIDGET_OPTIONS} onChange={(widgetB) => update({ widgetB })} />
+        </Row>
+        <Row label="Reloj mundial" hint="Ciudad que muestra el widget de reloj mundial.">
+          <Select
+            value={s.worldClockTz}
+            options={TIMEZONES.map((tz) => [tz, tz.split("/").pop()!.replace(/_/g, " ")] as [string, string])}
+            onChange={(worldClockTz) => update({ worldClockTz })}
+          />
+        </Row>
+      </Group>
       <Group title="Letra">
         <Row
           label="Mostrar la letra"
@@ -374,7 +389,60 @@ function WeatherCity({ s, update }: Props) {
   );
 }
 
+const WIDGET_OPTIONS: [WidgetKind, string][] = [
+  ["weather", "Clima"],
+  ["worldclock", "Reloj mundial"],
+  ["moon", "Fase de la luna"],
+  ["battery", "Batería"],
+  ["system", "Sistema (CPU y RAM)"],
+  ["pomodoro", "Pomodoro"],
+  ["nexttask", "Siguiente tarea"],
+];
+
+const TIMEZONES = [
+  "America/Mexico_City",
+  "America/Bogota",
+  "America/Lima",
+  "America/Santiago",
+  "America/Argentina/Buenos_Aires",
+  "America/Caracas",
+  "America/New_York",
+  "America/Chicago",
+  "America/Los_Angeles",
+  "America/Sao_Paulo",
+  "Europe/Madrid",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Asia/Tokyo",
+  "Asia/Seoul",
+  "Asia/Shanghai",
+  "Asia/Dubai",
+  "Asia/Kolkata",
+  "Australia/Sydney",
+];
+
 // ---- Controles ----
+
+function Select<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <select className="select" value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map(([v, label]) => (
+        <option key={v} value={v}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (

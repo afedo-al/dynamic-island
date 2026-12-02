@@ -56,7 +56,14 @@ pub struct Settings {
     pub lyrics: bool,
     /// Mostrar la línea actual de la letra en la píldora en lugar del título.
     pub lyrics_in_pill: bool,
+    /// Widgets de la pestaña "Hoy" (izquierda y derecha).
+    pub widget_a: String,
+    pub widget_b: String,
+    /// Zona horaria del widget de reloj mundial (formato IANA, p. ej. "Europe/Madrid").
+    pub world_clock_tz: String,
 }
+
+pub const WIDGETS: [&str; 7] = ["weather", "worldclock", "moon", "battery", "system", "pomodoro", "nexttask"];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -88,6 +95,9 @@ impl Default for Settings {
             motion: "full".into(),
             lyrics: true,
             lyrics_in_pill: true,
+            widget_a: "worldclock".into(),
+            widget_b: "moon".into(),
+            world_clock_tz: "America/New_York".into(),
         }
     }
 }
@@ -118,6 +128,19 @@ impl Settings {
         }
         if !["glass", "solid", "minimal", "neon", "holo"].contains(&self.dock_style.as_str()) {
             self.dock_style = d.dock_style;
+        }
+        if !WIDGETS.contains(&self.widget_a.as_str()) {
+            self.widget_a = d.widget_a.clone();
+        }
+        if !WIDGETS.contains(&self.widget_b.as_str()) {
+            self.widget_b = d.widget_b.clone();
+        }
+        // Zona IANA: letras, "/", "_", "-" y "+"; el frontend comprueba que exista.
+        let tz_ok = !self.world_clock_tz.is_empty()
+            && self.world_clock_tz.len() <= 64
+            && self.world_clock_tz.chars().all(|c| c.is_ascii_alphanumeric() || "/_-+".contains(c));
+        if !tz_ok {
+            self.world_clock_tz = d.world_clock_tz.clone();
         }
         if !["pill", "notch", "squircle"].contains(&self.island_shape.as_str()) {
             self.island_shape = d.island_shape;

@@ -36,6 +36,9 @@ export interface Weather {
   temp: number;
   code: number;
   isDay: boolean;
+  /** Máxima y mínima de hoy. */
+  max: number | null;
+  min: number | null;
 }
 
 /** Clima actual (Open-Meteo, sin clave). Se refresca cada 20 min. */
@@ -52,13 +55,18 @@ export function useWeather(s: Settings): Weather | null {
         const unit = s.tempUnit === "f" ? "fahrenheit" : "celsius";
         const url =
           `https://api.open-meteo.com/v1/forecast?latitude=${s.weatherLat}&longitude=${s.weatherLon}` +
-          `&current=temperature_2m,weather_code,is_day&temperature_unit=${unit}`;
+          `&current=temperature_2m,weather_code,is_day` +
+          `&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto` +
+          `&temperature_unit=${unit}`;
         const data = await (await fetch(url)).json();
         if (!cancelled && data.current) {
+          const round = (v: unknown) => (typeof v === "number" ? Math.round(v) : null);
           setWeather({
             temp: Math.round(data.current.temperature_2m),
             code: data.current.weather_code,
             isDay: data.current.is_day === 1,
+            max: round(data.daily?.temperature_2m_max?.[0]),
+            min: round(data.daily?.temperature_2m_min?.[0]),
           });
         }
       } catch {

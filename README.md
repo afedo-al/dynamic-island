@@ -40,9 +40,10 @@ La píldora cambia de forma según lo más importante en cada momento:
 | **Cargador** | Una batería que se llena al conectarlo |
 | **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
 
-Al **pasar el cursor** se expande con cuatro pestañas:
+Al **pasar el cursor** se expande con cinco pestañas:
 
-- **Ahora**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** y actividades.
+- **Hoy**: tu día de un vistazo, con fecha, ciudad, clima con máxima y mínima, la semana con hoy resaltado, tareas pendientes y la siguiente. Debajo, **dos widgets a elegir** (clima, reloj mundial, fase de la luna, batería, sistema, Pomodoro o siguiente tarea) y la **lista de tareas**, con hora opcional y **recordatorio**: a su hora, el Island la muestra con los botones *Hecho* y *+10 min*.
+- **Música**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** y actividades.
 - **Agenda**: calendario del mes y temporizador **Pomodoro** (25/5 min) con confeti al terminar.
 - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
 - **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
@@ -109,7 +110,7 @@ Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `
 | Sección | Opciones |
 |---|---|
 | **General** | Tema, color de acento, estilo y forma del Island, estilo del dock, animaciones, reloj de 24 h |
-| **Island** | Visualizador, brillo ambiental, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, recordar archivos |
+| **Island** | Widgets de «Hoy» y ciudad del reloj mundial, visualizador, brillo ambiental, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, recordar archivos |
 | **Dock** | Ocultar la barra de Windows, modo fijo o auto-ocultar, atajos Win+número, varios monitores, vista previa, accesos rápidos, zona de estado |
 
 ---

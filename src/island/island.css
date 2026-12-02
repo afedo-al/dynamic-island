@@ -1787,3 +1787,472 @@
 
 .ear.left { --ear-x: 0%; }
 .ear.right { --ear-x: 100%; }
+
+/* =====================================================================
+   Pestañas solo con icono: la activa se estira y muestra su nombre
+   ===================================================================== */
+
+.tabs {
+  gap: 4px;
+}
+
+.tabs button {
+  padding: 0 10px;
+  gap: 0;
+}
+
+.tabs .tab-label {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-left: 7px;
+}
+
+/* =====================================================================
+   Pestaña "Hoy"
+   ===================================================================== */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Tarjeta del día: fecha | clima | semana y tareas */
+.day-card {
+  display: grid;
+  grid-template-columns: 82px 1fr 150px;
+  gap: 12px;
+  height: 104px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.day-date {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.day-month {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.day-num {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  margin: 2px 0 4px;
+}
+
+.day-week {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.day-week::first-letter {
+  text-transform: uppercase;
+}
+
+.day-city {
+  margin-top: 3px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-weather {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--hairline);
+}
+
+.day-cond {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.day-icon {
+  font-size: 15px;
+}
+
+.day-temp {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 40px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.day-hl {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.day-noweather {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.day-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.wk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 0 5px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk small {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+
+.wk.today {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px -4px var(--accent);
+}
+
+.wk.today small {
+  color: rgb(255 255 255 / 0.8);
+}
+
+.wk-dot {
+  position: absolute;
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.day-tasks {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.day-next {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Widgets */
+.widgets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  height: 74px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  overflow: hidden;
+}
+
+.w-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.w-big {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-big.small {
+  font-size: 19px;
+}
+
+.w-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.w-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.w-moon .w-big {
+  font-size: 26px;
+}
+
+.w-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  margin: -10px -14px;
+  padding: 10px 14px;
+  height: calc(100% + 20px);
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+.w-pomodoro {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgb(249 115 22 / 0.22), transparent 60%),
+    var(--surface-raised);
+}
+
+/* Tareas */
+.tasks header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+}
+
+.task-add {
+  height: 20px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: default;
+}
+
+.task-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.task-form input {
+  height: 30px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.task-form input:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-form input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.task-form input[type="time"] {
+  width: 92px;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] .task-form input[type="time"] {
+  color-scheme: light;
+}
+
+.task-form button {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: default;
+}
+
+.task-form button:disabled {
+  opacity: 0.45;
+}
+
+.tasks ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.tasks li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 9px;
+}
+
+.tasks li:hover {
+  background: var(--surface-raised);
+}
+
+.check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--text-faint);
+  border-radius: 6px;
+  background: transparent;
+  cursor: default;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.tasks li.done .check {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.check svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: #04120c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s;
+}
+
+.tasks li.done .task-text {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.task-time {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-del {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0;
+  cursor: default;
+}
+
+.tasks li:hover .task-del {
+  opacity: 1;
+}
+
+.task-del:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.tasks-empty {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.day-cond-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
