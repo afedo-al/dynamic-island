@@ -61,6 +61,7 @@ fn main() {
 
     // Si la ejecución anterior murió sin restaurar la barra, se arregla aquí.
     taskbar::recover_after_crash();
+    appbar::release_stale();
     settings::load();
     shelf::load();
 

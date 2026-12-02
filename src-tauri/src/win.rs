@@ -8,6 +8,12 @@ use std::sync::{Mutex, OnceLock};
 use base64::Engine;
 use serde::Serialize;
 use windows::core::{BOOL, PCWSTR, PWSTR};
+use windows::Win32::Foundation::{ERROR_SUCCESS, SIZE};
+use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+use windows::Win32::System::Com::IBindCtx;
+use windows::Win32::UI::Shell::{
+    IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+};
 use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
 use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
 use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
@@ -188,8 +194,13 @@ unsafe fn cached_icon(h: HWND, exe: &str) -> Option<String> {
     if let Some(hit) = icon_cache().lock().ok()?.get(&key) {
         return hit.clone();
     }
-    let icon = window_icon(h)
-        .and_then(|i| hicon_to_data_url(i))
+    // Apps de la Microsoft Store (WhatsApp, etc.): su .exe solo trae un icono
+    // genérico, así que primero se pide el icono real al Shell por su AUMID.
+    let mut pid = 0u32;
+    GetWindowThreadProcessId(h, Some(&mut pid));
+    let icon = app_user_model_id(pid)
+        .and_then(|aumid| packaged_icon(&aumid))
+        .or_else(|| window_icon(h).and_then(|i| hicon_to_data_url(i)))
         .or_else(|| file_icon(exe));
     // No guardar fallos: algunas ventanas aún no tienen icono al crearse.
     if icon.is_some() {
@@ -275,7 +286,47 @@ pub(crate) unsafe fn hicon_to_data_url(icon: HICON) -> Option<String> {
     result
 }
 
+/// Identificador de app empaquetada (p. ej. "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App").
+/// None para programas normales.
+unsafe fn app_user_model_id(pid: u32) -> Option<String> {
+    let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+    let mut buf = [0u16; 256];
+    let mut len = buf.len() as u32;
+    let status = GetApplicationUserModelId(process, &mut len, Some(PWSTR(buf.as_mut_ptr())));
+    let _ = CloseHandle(process);
+    if status != ERROR_SUCCESS || len < 2 {
+        return None;
+    }
+    // `len` incluye el terminador nulo.
+    Some(String::from_utf16_lossy(&buf[..len as usize - 1]))
+}
+
+/// Icono de una app empaquetada tal como lo muestra el menú Inicio.
+unsafe fn packaged_icon(aumid: &str) -> Option<String> {
+    if let Some(hit) = icon_cache().lock().ok()?.get(aumid) {
+        return hit.clone();
+    }
+    let path: Vec<u16> = format!("shell:AppsFolder\\{aumid}").encode_utf16().chain(Some(0)).collect();
+    let factory: IShellItemImageFactory =
+        SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None::<&IBindCtx>).ok()?;
+    let bmp = factory
+        .GetImage(SIZE { cx: 64, cy: 64 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
+        .ok()?;
+    let url = bitmap_to_png_with(bmp, true);
+    let _ = DeleteObject(bmp.into());
+    if url.is_some() {
+        icon_cache().lock().ok()?.insert(aumid.to_string(), url.clone());
+    }
+    url
+}
+
 unsafe fn bitmap_to_png(bmp: HBITMAP) -> Option<String> {
+    bitmap_to_png_with(bmp, false)
+}
+
+/// `premultiplied`: el Shell entrega los colores ya multiplicados por el alfa;
+/// PNG los espera sin multiplicar (si no, los bordes salen oscuros).
+unsafe fn bitmap_to_png_with(bmp: HBITMAP, premultiplied: bool) -> Option<String> {
     let mut meta = BITMAP::default();
     let got = GetObjectW(
         bmp.into(),
@@ -315,6 +366,11 @@ unsafe fn bitmap_to_png(bmp: HBITMAP) -> Option<String> {
         p.swap(0, 2);
         if !has_alpha {
             p[3] = 255;
+        } else if premultiplied && p[3] > 0 && p[3] < 255 {
+            let a = p[3] as u32;
+            for c in &mut p[..3] {
+                *c = ((*c as u32 * 255 + a / 2) / a).min(255) as u8;
+            }
         }
     }
     encode_png(&px, w as u32, h as u32)

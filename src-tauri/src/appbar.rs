@@ -14,20 +14,24 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager, Monitor, WebviewWindow};
 use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::Shell::{
     SHAppBarMessage, ABE_BOTTOM, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, APPBARDATA,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, WM_APP,
+    GetCursorPos, GetWindowRect, IsWindow, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, WM_APP,
 };
 
 const APPBAR_CALLBACK: u32 = WM_APP + 1;
 
 /// AppBars registrados: etiqueta de la ventana → HWND.
 static APPBARS: Mutex<Option<HashMap<String, isize>>> = Mutex::new(None);
+/// Docks fijos: etiqueta → (HWND, rect del monitor, alto en px físicos).
+static FIXED: Mutex<Option<HashMap<String, (isize, RECT, i32)>>> = Mutex::new(None);
 /// Docks en auto-ocultar: etiqueta → (rect del dock, rect del monitor), px físicos.
 static FLOATING: Mutex<Option<HashMap<String, (RECT, RECT)>>> = Mutex::new(None);
 static WATCHER_STARTED: AtomicBool = AtomicBool::new(false);
+static GUARD_STARTED: AtomicBool = AtomicBool::new(false);
 
 fn appbar_data(hwnd: HWND) -> APPBARDATA {
     APPBARDATA {
@@ -78,25 +82,87 @@ pub fn init_fixed(app: &AppHandle, window: &WebviewWindow, monitor: &Monitor, lo
     let screen = screen_rect(monitor);
     let height = (logical_height * monitor.scale_factor()).round() as i32;
 
+    let rc = reserve(hwnd, &screen, height);
+    if let Ok(mut bars) = APPBARS.lock() {
+        bars.get_or_insert_with(HashMap::new).insert(label.clone(), hwnd.0 as isize);
+    }
+    if let Ok(mut fixed) = FIXED.lock() {
+        fixed.get_or_insert_with(HashMap::new).insert(label, (hwnd.0 as isize, screen, height));
+    }
+    persist();
+
+    // Mostrar antes de colocar: si no, al mostrarse se ajusta al área de trabajo
+    // (que ya excluye el AppBar) y queda encima de su propio espacio.
+    window.show()?;
+    place(hwnd, &rc);
+    set_visible(app, window, true);
+    start_guard();
+    Ok(())
+}
+
+/// Registra (o vuelve a registrar) el AppBar y reserva el borde inferior.
+/// Devuelve el rectángulo que Windows le concedió.
+fn reserve(hwnd: HWND, screen: &RECT, height: i32) -> RECT {
     let mut abd = appbar_data(hwnd);
     unsafe {
+        // Si ya estaba registrado, ABM_NEW no hace nada.
         SHAppBarMessage(ABM_NEW, &mut abd);
-        abd.rc = RECT { top: screen.bottom - height, ..screen };
+        abd.rc = RECT { top: screen.bottom - height, ..*screen };
         // Windows ajusta el rectángulo para no chocar con otras barras.
         SHAppBarMessage(ABM_QUERYPOS, &mut abd);
         abd.rc.top = abd.rc.bottom - height;
         SHAppBarMessage(ABM_SETPOS, &mut abd);
     }
-    if let Ok(mut bars) = APPBARS.lock() {
-        bars.get_or_insert_with(HashMap::new).insert(label, hwnd.0 as isize);
-    }
+    abd.rc
+}
 
-    // Mostrar antes de colocar: si no, al mostrarse se ajusta al área de trabajo
-    // (que ya excluye el AppBar) y queda encima de su propio espacio.
-    window.show()?;
-    place(hwnd, &abd.rc);
-    set_visible(app, window, true);
-    Ok(())
+/// Rectángulo que le tocaría al dock ahora mismo (sin cambiar nada).
+fn expected_rect(hwnd: HWND, screen: &RECT, height: i32) -> RECT {
+    let mut abd = appbar_data(hwnd);
+    abd.rc = RECT { top: screen.bottom - height, ..*screen };
+    unsafe {
+        SHAppBarMessage(ABM_QUERYPOS, &mut abd);
+    }
+    abd.rc.top = abd.rc.bottom - height;
+    abd.rc
+}
+
+/// Vigilante de los docks fijos. Al arrancar, Explorer tarda un poco en aplicar
+/// el ocultado de la barra nativa; si el dock se colocó antes, quedaría corrido
+/// o sin espacio reservado (y las ventanas maximizadas se meterían debajo).
+/// Cada 1,5 s comprueba que cada dock esté en su sitio y con su espacio
+/// reservado, y lo corrige solo si hace falta.
+fn start_guard() {
+    if GUARD_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    thread::spawn(|| loop {
+        thread::sleep(Duration::from_millis(1500));
+        let docks = FIXED.lock().ok().and_then(|f| f.clone()).unwrap_or_default();
+        for (_label, (raw, screen, height)) in docks {
+            let hwnd = HWND(raw as *mut c_void);
+            unsafe {
+                if !IsWindow(Some(hwnd)).as_bool() {
+                    continue;
+                }
+                let want = expected_rect(hwnd, &screen, height);
+                let mut now = RECT::default();
+                let _ = GetWindowRect(hwnd, &mut now);
+                let mut info = MONITORINFO {
+                    cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+                    ..Default::default()
+                };
+                let _ = GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut info);
+                let misplaced = now != want;
+                // El área de trabajo debe terminar donde empieza el dock.
+                let not_reserved = info.rcWork.bottom > want.top;
+                if misplaced || not_reserved {
+                    let rc = reserve(hwnd, &screen, height);
+                    place(hwnd, &rc);
+                }
+            }
+        }
+    });
 }
 
 /// Modo auto-ocultar: sin AppBar, pegado al borde inferior de `monitor`.
@@ -172,13 +238,61 @@ fn start_watcher(app: AppHandle) {
 }
 
 fn remove_one(label: &str) {
-    let raw = APPBARS.lock().ok().and_then(|mut b| b.as_mut().and_then(|m| m.remove(label)));
-    if let Some(raw) = raw {
-        let mut abd = appbar_data(HWND(raw as *mut c_void));
-        unsafe {
-            SHAppBarMessage(ABM_REMOVE, &mut abd);
+    if let Ok(mut fixed) = FIXED.lock() {
+        if let Some(map) = fixed.as_mut() {
+            map.remove(label);
         }
     }
+    let raw = APPBARS.lock().ok().and_then(|mut b| b.as_mut().and_then(|m| m.remove(label)));
+    if let Some(raw) = raw {
+        remove_raw(raw);
+    }
+    persist();
+}
+
+fn remove_raw(raw: isize) {
+    let mut abd = appbar_data(HWND(raw as *mut c_void));
+    unsafe {
+        SHAppBarMessage(ABM_REMOVE, &mut abd);
+    }
+}
+
+// ---- Espacios "fantasma" tras un cierre brusco ----
+//
+// Si la app muere sin quitar sus AppBars (crash, o al reiniciar en desarrollo),
+// Windows sigue reservando ese espacio y el dock nuevo queda encima de él.
+// Por eso se apuntan en un archivo y se liberan al arrancar.
+
+fn registry_file() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("dynamic-island").join("appbars"))
+}
+
+fn persist() {
+    let Some(path) = registry_file() else { return };
+    let handles: Vec<String> = APPBARS
+        .lock()
+        .ok()
+        .and_then(|b| b.as_ref().map(|m| m.values().map(|h| h.to_string()).collect()))
+        .unwrap_or_default();
+    if handles.is_empty() {
+        let _ = std::fs::remove_file(path);
+    } else {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, handles.join("\n"));
+    }
+}
+
+/// Llamar al arrancar, antes de colocar los docks.
+pub fn release_stale() {
+    let Some(path) = registry_file() else { return };
+    if let Ok(text) = std::fs::read_to_string(&path) {
+        for raw in text.lines().filter_map(|l| l.trim().parse::<isize>().ok()) {
+            remove_raw(raw);
+        }
+    }
+    let _ = std::fs::remove_file(path);
 }
 
 /// Quita un dock (AppBar y auto-ocultar), p. ej. al desconectar su monitor.
@@ -189,6 +303,10 @@ pub fn forget(label: &str) {
 
 /// Quita todos los AppBars. Se puede llamar varias veces sin problema.
 pub fn remove() {
+    // Primero el vigilante deja de vigilarlos, para que no los vuelva a reservar.
+    if let Ok(mut fixed) = FIXED.lock() {
+        fixed.take();
+    }
     let all: Vec<isize> = APPBARS
         .lock()
         .ok()
@@ -196,9 +314,7 @@ pub fn remove() {
         .map(|m| m.into_values().collect())
         .unwrap_or_default();
     for raw in all {
-        let mut abd = appbar_data(HWND(raw as *mut c_void));
-        unsafe {
-            SHAppBarMessage(ABM_REMOVE, &mut abd);
-        }
+        remove_raw(raw);
     }
+    persist();
 }
