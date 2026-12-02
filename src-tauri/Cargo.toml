@@ -21,6 +21,8 @@ version = "0.61"
 features = [
   "Devices_Radios",
   "Win32_Devices_Display",
+  "Win32_Devices_FunctionDiscovery",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_System_Ole",
   "Win32_System_Wmi",
   "Foundation",

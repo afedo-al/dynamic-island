@@ -286,6 +286,21 @@ function IslandSection({ s, update }: Props) {
           <Toggle on={s.brightnessHud} onChange={(brightnessHud) => update({ brightnessHud })} />
         </Row>
       </Group>
+      <Group title="Más avisos">
+        <Row label="Dispositivos" hint="Avisa al conectar o retirar un USB y al cambiar la salida de audio (auriculares, Bluetooth…).">
+          <Toggle on={s.deviceAlerts} onChange={(deviceAlerts) => update({ deviceAlerts })} />
+        </Row>
+        <Row label="Batería baja" hint="Avisa al bajar de este nivel, y cada 5 % menos, si no está cargando.">
+          <Select
+            value={String(s.lowBattery)}
+            options={[["0", "Nunca"], ["10", "10 %"], ["15", "15 %"], ["20", "20 %"], ["25", "25 %"], ["30", "30 %"]]}
+            onChange={(v) => update({ lowBattery: Number(v) })}
+          />
+        </Row>
+        <Row label="Apartarse en pantalla completa" hint="En juegos, vídeos o presentaciones, el Island y el dock se esconden. Acerca el cursor al borde para verlos.">
+          <Toggle on={s.hideInFullscreen} onChange={(hideInFullscreen) => update({ hideInFullscreen })} />
+        </Row>
+      </Group>
       <Group title="Clima">
         <WeatherCity s={s} update={update} />
         <Row label="Unidad">
@@ -309,10 +324,10 @@ function DockSection({ s, update }: Props) {
         <Row label="Ocultar la barra de tareas de Windows" hint="El dock la reemplaza. Se restaura al salir.">
           <Toggle on={s.hideTaskbar} onChange={(hideTaskbar) => update({ hideTaskbar })} />
         </Row>
-        <Row label="Modo" hint="Auto-ocultar: aparece al llevar el cursor al borde inferior.">
+        <Row label="Modo" hint="Inteligente: se esconde solo cuando una ventana lo tapa. Auto-ocultar: aparece al llevar el cursor al borde.">
           <Segmented
             value={s.dockMode}
-            options={[["fixed", "Fijo"], ["autohide", "Auto-ocultar"]]}
+            options={[["fixed", "Fijo"], ["smart", "Inteligente"], ["autohide", "Auto-ocultar"]]}
             onChange={(dockMode) => update({ dockMode })}
           />
         </Row>

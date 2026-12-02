@@ -16,7 +16,7 @@ export interface Settings {
   tempUnit: "c" | "f";
   shelfPersist: boolean;
   hideTaskbar: boolean;
-  dockMode: "fixed" | "autohide";
+  dockMode: "fixed" | "autohide" | "smart";
   dockPreviews: boolean;
   dockExtras: boolean;
   winHotkeys: boolean;
@@ -35,6 +35,9 @@ export interface Settings {
   widgetA: WidgetKind;
   widgetB: WidgetKind;
   worldClockTz: string;
+  hideInFullscreen: boolean;
+  deviceAlerts: boolean;
+  lowBattery: number;
 }
 
 export type WidgetKind = "weather" | "worldclock" | "moon" | "battery" | "system" | "pomodoro" | "nexttask";
@@ -86,6 +89,9 @@ export const DEFAULT_SETTINGS: Settings = {
   widgetA: "worldclock",
   widgetB: "moon",
   worldClockTz: "America/New_York",
+  hideInFullscreen: true,
+  deviceAlerts: true,
+  lowBattery: 20,
 };
 
 function systemPrefersLight() {

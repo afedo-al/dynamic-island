@@ -17,6 +17,7 @@ import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
 import { TodayPanel, todayHeight } from "./panels/TodayPanel";
 import { useTasks } from "./useTasks";
+import { useDeviceAlerts, useFullscreen, useLowBattery } from "./useAlerts";
 import { SkyScene } from "./SkyScene";
 import { TabScene } from "./TabScene";
 
@@ -104,6 +105,9 @@ export function Island() {
   const system = useSystem();
   const pomodoro = usePomodoro();
   const tasks = useTasks();
+  const fullscreen = useFullscreen();
+  const deviceAlerts = useDeviceAlerts();
+  const lowBattery = useLowBattery(system, settings.lowBattery);
   const [addingTask, setAddingTask] = useState(false);
   const levels = useAudioLevels();
   const hud = useHud();
@@ -123,8 +127,8 @@ export function Island() {
   }, [shelf.dragging]);
 
   const activities = useMemo(
-    () => [...tasks.reminders, ...pomodoroActivities(pomodoro), ...external].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
-    [pomodoro, external, tasks.reminders],
+    () => [...deviceAlerts, ...lowBattery, ...tasks.reminders, ...pomodoroActivities(pomodoro), ...external].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
+    [pomodoro, external, tasks.reminders, deviceAlerts, lowBattery],
   );
   const top = activities[0];
   const pulse = useArrivalPulse(activities);
@@ -190,18 +194,23 @@ export function Island() {
   const radius = shape === "squircle" ? Math.min(size.r, mode === "expanded" ? 20 : 11) : size.r;
   const topRadius = shape === "notch" ? 0 : radius;
 
+  // En pantalla completa el Island se aparta hacia arriba. Sigue apareciendo el
+  // indicador de volumen/brillo, y al llevar el cursor al borde de arriba se abre.
+  const hidden = fullscreen && mode !== "expanded" && mode !== "hud";
+
   // Le dice al backend qué zona de la ventana debe capturar el mouse
-  // (la píldora y, si está, el satélite a su derecha).
-  const satExtra = satellite ? SAT_GAP + size.h : 0;
+  // (la píldora y, si está, el satélite a su derecha). Oculto, solo una franja
+  // de 3 px en el borde superior para poder asomarlo.
+  const satExtra = satellite && !hidden ? SAT_GAP + size.h : 0;
   useEffect(() => {
     const margin = 8;
     invoke("set_island_hit_rect", {
       x: (window.innerWidth - size.w) / 2 - margin,
       y: 0,
       width: size.w + satExtra + margin * 2,
-      height: pillTop + size.h + margin,
+      height: hidden ? 3 : pillTop + size.h + margin,
     }).catch(() => {});
-  }, [size.w, size.h, satExtra, pillTop]);
+  }, [size.w, size.h, satExtra, pillTop, hidden]);
 
   const time = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !settings.clock24 });
   const glowing = settings.ambient && (mode === "music" || (mode === "expanded" && tab === "now" && !!media));
@@ -214,7 +223,7 @@ export function Island() {
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
     <div className="stage" data-style={style} data-shape={shape} style={{ "--ambient": ambient } as CSSProperties}>
-      {ears && (
+      {ears && !hidden && (
         <>
           <motion.span
             className="ear left"
@@ -251,6 +260,8 @@ export function Island() {
         animate={{
           width: size.w,
           height: size.h,
+          y: hidden ? -(size.h + pillTop + 12) : 0,
+          opacity: hidden ? 0 : 1,
           borderTopLeftRadius: topRadius,
           borderTopRightRadius: topRadius,
           borderBottomLeftRadius: radius,
@@ -453,7 +464,7 @@ export function Island() {
       </motion.div>
 
       <AnimatePresence>
-        {satellite && (
+        {satellite && !hidden && (
           <Satellite
             key={satellite.kind}
             satellite={satellite}

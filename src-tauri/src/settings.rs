@@ -63,6 +63,12 @@ pub struct Settings {
     pub widget_b: String,
     /// Zona horaria del widget de reloj mundial (formato IANA, p. ej. "Europe/Madrid").
     pub world_clock_tz: String,
+    /// El Island y los docks se apartan cuando una app ocupa toda la pantalla.
+    pub hide_in_fullscreen: bool,
+    /// Avisos al conectar USB o cambiar la salida de audio.
+    pub device_alerts: bool,
+    /// Aviso de batería baja a partir de este porcentaje (0 = desactivado).
+    pub low_battery: u8,
 }
 
 pub const WIDGETS: [&str; 7] = ["weather", "worldclock", "moon", "battery", "system", "pomodoro", "nexttask"];
@@ -101,6 +107,9 @@ impl Default for Settings {
             widget_a: "worldclock".into(),
             widget_b: "moon".into(),
             world_clock_tz: "America/New_York".into(),
+            hide_in_fullscreen: true,
+            device_alerts: true,
+            low_battery: 20,
         }
     }
 }
@@ -120,7 +129,7 @@ impl Settings {
         if !valid_hex(&self.accent) {
             self.accent = d.accent;
         }
-        if !["fixed", "autohide"].contains(&self.dock_mode.as_str()) {
+        if !["fixed", "autohide", "smart"].contains(&self.dock_mode.as_str()) {
             self.dock_mode = d.dock_mode;
         }
         if !["c", "f"].contains(&self.temp_unit.as_str()) {
@@ -135,6 +144,7 @@ impl Settings {
         if !["floating", "full", "split"].contains(&self.dock_layout.as_str()) {
             self.dock_layout = d.dock_layout.clone();
         }
+        self.low_battery = self.low_battery.min(50);
         if !WIDGETS.contains(&self.widget_a.as_str()) {
             self.widget_a = d.widget_a.clone();
         }

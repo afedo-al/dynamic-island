@@ -1,0 +1,120 @@
+//! Vigila la ventana en primer plano para dos cosas:
+//! - Pantalla completa (juegos, vídeos, presentaciones): el Island y los
+//!   docks fijos de ese monitor se apartan (evento `fullscreen`).
+//! - Rectángulo de la ventana activa, para el dock "inteligente", que se
+//!   esconde solo cuando una ventana lo tapa.
+
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::thread;
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager};
+use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+};
+
+use crate::settings;
+
+/// Rectángulo (px físicos) de la ventana activa que no es nuestra ni el escritorio.
+static FOREGROUND: Mutex<Option<RECT>> = Mutex::new(None);
+static FULLSCREEN: AtomicBool = AtomicBool::new(false);
+
+pub fn foreground_rect() -> Option<RECT> {
+    FOREGROUND.lock().ok().and_then(|r| *r)
+}
+
+pub fn is_fullscreen() -> bool {
+    FULLSCREEN.load(Ordering::SeqCst)
+}
+
+fn class_of(h: HWND) -> String {
+    let mut buf = [0u16; 64];
+    let n = unsafe { GetClassNameW(h, &mut buf) }.max(0) as usize;
+    String::from_utf16_lossy(&buf[..n])
+}
+
+/// Rectángulo visible real (sin la sombra invisible que añade Windows 11).
+fn visible_rect(h: HWND) -> RECT {
+    let mut r = RECT::default();
+    let ok = unsafe {
+        DwmGetWindowAttribute(
+            h,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            &mut r as *mut RECT as *mut c_void,
+            std::mem::size_of::<RECT>() as u32,
+        )
+    }
+    .is_ok();
+    if !ok {
+        unsafe {
+            let _ = GetWindowRect(h, &mut r);
+        }
+    }
+    r
+}
+
+pub fn start(app: AppHandle) {
+    thread::spawn(move || {
+        let own_pid = std::process::id();
+        let mut last_fullscreen = false;
+        loop {
+            thread::sleep(Duration::from_millis(300));
+            let fg = unsafe { GetForegroundWindow() };
+            if fg.is_invalid() {
+                continue;
+            }
+            let mut pid = 0u32;
+            unsafe { GetWindowThreadProcessId(fg, Some(&mut pid)) };
+            // Si el foco está en nuestras ventanas, mantener el estado anterior.
+            if pid == own_pid {
+                continue;
+            }
+
+            // Escritorio, barra de tareas o ventana minimizada: nada tapa nada.
+            let class = class_of(fg);
+            let shell = matches!(class.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd");
+            let minimized = unsafe { IsIconic(fg) }.as_bool();
+            let rect = (!shell && !minimized).then(|| visible_rect(fg));
+            if let Ok(mut f) = FOREGROUND.lock() {
+                *f = rect;
+            }
+
+            // ¿Ocupa el monitor entero? (juegos, vídeo, F11, presentaciones)
+            let fullscreen = rect.is_some_and(|r| {
+                let mut info = MONITORINFO {
+                    cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+                    ..Default::default()
+                };
+                let mon = unsafe { MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) };
+                unsafe { GetMonitorInfoW(mon, &mut info) }.as_bool()
+                    && r.left <= info.rcMonitor.left
+                    && r.top <= info.rcMonitor.top
+                    && r.right >= info.rcMonitor.right
+                    && r.bottom >= info.rcMonitor.bottom
+            }) && settings::get().hide_in_fullscreen;
+
+            FULLSCREEN.store(fullscreen, Ordering::SeqCst);
+            if fullscreen != last_fullscreen {
+                last_fullscreen = fullscreen;
+                let _ = app.emit_to("island", "fullscreen", fullscreen);
+                // Los docks fijos del monitor de esa ventana también se apartan.
+                let fg_mon = unsafe { MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) };
+                for (label, window) in app.webview_windows() {
+                    if !label.starts_with("dock") || crate::appbar::is_floating(&label) {
+                        continue;
+                    }
+                    let Ok(h) = window.hwnd() else { continue };
+                    let dock_mon = unsafe { MonitorFromWindow(HWND(h.0 as *mut c_void), MONITOR_DEFAULTTONEAREST) };
+                    let hide = fullscreen && dock_mon == fg_mon;
+                    let _ = window.set_ignore_cursor_events(hide);
+                    let _ = app.emit_to(label.as_str(), "dock-visibility", !hide);
+                }
+            }
+        }
+    });
+}

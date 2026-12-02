@@ -3,8 +3,10 @@
 mod appbar;
 mod audio;
 mod brightness;
+mod devices;
 mod events_server;
 mod extras;
+mod foreground;
 mod hotkeys;
 mod island;
 mod media;
@@ -119,6 +121,8 @@ fn main() {
             system::start(app.handle().clone());
             audio::start_watcher(app.handle().clone());
             brightness::start(app.handle().clone());
+            foreground::start(app.handle().clone());
+            devices::start(app.handle().clone());
             visualizer::start(app.handle().clone());
             hotkeys::start(app.handle().clone());
             // `dynamic-island.exe --settings` abre los ajustes al arrancar.
@@ -207,7 +211,7 @@ fn layout_docks(app: AppHandle) {
                     }
                 },
             };
-            let result = if s.dock_mode == "autohide" {
+            let result = if s.dock_mode == "autohide" || s.dock_mode == "smart" {
                 appbar::init_floating(&app, &window, &monitor, DOCK_HEIGHT)
             } else {
                 appbar::init_fixed(&app, &window, &monitor, DOCK_HEIGHT)

@@ -197,6 +197,18 @@ fn set_visible(app: &AppHandle, window: &WebviewWindow, visible: bool) {
     let _ = app.emit_to(window.label(), "dock-visibility", visible);
 }
 
+/// ¿El dock está en modo flotante (auto-ocultar o inteligente)?
+pub fn is_floating(label: &str) -> bool {
+    FLOATING.lock().is_ok_and(|f| f.as_ref().is_some_and(|m| m.contains_key(label)))
+}
+
+/// ¿La ventana activa se solapa con el rectángulo del dock?
+fn covered(dock: &RECT) -> bool {
+    crate::foreground::foreground_rect().is_some_and(|w| {
+        w.left < dock.right && w.right > dock.left && w.top < dock.bottom && w.bottom > dock.top
+    })
+}
+
 fn start_watcher(app: AppHandle) {
     if WATCHER_STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -206,6 +218,7 @@ fn start_watcher(app: AppHandle) {
         let mut state: HashMap<String, (bool, Option<Instant>)> = HashMap::new();
         loop {
             thread::sleep(Duration::from_millis(50));
+            let smart = crate::settings::get().dock_mode == "smart";
             let docks = FLOATING.lock().ok().and_then(|f| f.clone()).unwrap_or_default();
             state.retain(|label, _| docks.contains_key(label));
             if docks.is_empty() {
@@ -219,7 +232,10 @@ fn start_watcher(app: AppHandle) {
                 let (shown, since) = state.entry(label.clone()).or_insert((false, None));
                 let on_monitor = p.x >= screen.left && p.x < screen.right && p.y >= screen.top && p.y < screen.bottom;
                 // Aparece al apoyar el cursor en el borde; se va al alejarse del dock.
-                let want = on_monitor && if *shown { p.y >= dock.top - 24 } else { p.y >= screen.bottom - 2 };
+                // Cursor: aparece al apoyarlo en el borde; se va al alejarse del dock.
+                let cursor = on_monitor && if *shown { p.y >= dock.top - 24 } else { p.y >= screen.bottom - 2 };
+                // Modo inteligente: además, visible siempre que ninguna ventana lo tape.
+                let want = cursor || (smart && !covered(&dock) && !crate::foreground::is_fullscreen());
                 if want == *shown {
                     *since = None;
                     continue;

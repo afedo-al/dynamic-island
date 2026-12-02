@@ -38,6 +38,8 @@ La píldora cambia de forma según lo más importante en cada momento:
 | **Actividad** | Descargas, builds, Pomodoro… con su progreso y botones de acción |
 | **Volumen / brillo** | Una barra con el nivel al cambiarlos (sustituye al indicador de Windows) |
 | **Cargador** | Una batería que se llena al conectarlo |
+| **Dispositivos** | Aviso al conectar o retirar un USB y al cambiar la salida de audio (auriculares, Bluetooth…) |
+| **Batería baja** | Aviso al bajar del nivel elegido y cada 5 % menos |
 | **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
 
 Al **pasar el cursor** se expande con cinco pestañas:
@@ -48,7 +50,7 @@ Al **pasar el cursor** se expande con cinco pestañas:
 - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
 - **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
 
-Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba.
+Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba. En **pantalla completa** (juegos, vídeos, presentaciones) se aparta hacia arriba; al llevar el cursor al borde superior vuelve a aparecer.
 
 ### Dock
 
@@ -59,7 +61,7 @@ Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorb
 - **Zona de estado**: Wi-Fi, volumen, batería y reloj (abren los paneles de Windows).
 - **Accesos rápidos**: Descargas, Documentos y Papelera.
 - **Win + 1…9** abre la app N del dock.
-- Modo **fijo** (reserva su espacio, como la barra de Windows) o **auto-ocultar**.
+- Modos: **fijo** (reserva su espacio, como la barra de Windows), **inteligente** (se esconde solo cuando una ventana lo tapa) o **auto-ocultar**. En pantalla completa se aparta.
 - Magnificación al pasar el cursor, brillo que se desliza bajo la app activa y entrada en cascada.
 - Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
 
