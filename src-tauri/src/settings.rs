@@ -50,6 +50,8 @@ pub struct Settings {
     pub island_shape: String,
     /// "glass" | "solid" | "minimal" | "neon" | "holo"
     pub dock_style: String,
+    /// "floating" (centrado) | "full" (barra completa) | "split" (cápsulas)
+    pub dock_layout: String,
     /// "full" | "reduced"
     pub motion: String,
     /// Buscar la letra de lo que suena (LRCLIB).
@@ -92,6 +94,7 @@ impl Default for Settings {
             island_style: "classic".into(),
             island_shape: "pill".into(),
             dock_style: "glass".into(),
+            dock_layout: "floating".into(),
             motion: "full".into(),
             lyrics: true,
             lyrics_in_pill: true,
@@ -126,8 +129,11 @@ impl Settings {
         if !["classic", "glass", "neon", "aurora", "holo", "outline", "gradient", "sunset", "pearl", "terminal"].contains(&self.island_style.as_str()) {
             self.island_style = d.island_style;
         }
-        if !["glass", "solid", "minimal", "neon", "holo"].contains(&self.dock_style.as_str()) {
-            self.dock_style = d.dock_style;
+        if !["glass", "solid", "minimal", "neon", "holo", "aurora", "ambient", "frost"].contains(&self.dock_style.as_str()) {
+            self.dock_style = d.dock_style.clone();
+        }
+        if !["floating", "full", "split"].contains(&self.dock_layout.as_str()) {
+            self.dock_layout = d.dock_layout.clone();
         }
         if !WIDGETS.contains(&self.widget_a.as_str()) {
             self.widget_a = d.widget_a.clone();

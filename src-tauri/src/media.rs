@@ -99,7 +99,8 @@ pub fn start(app: AppHandle) {
             };
             if first || *current != state {
                 first = false;
-                let _ = app.emit_to("island", "media-update", &state);
+                // También a los docks (estilo "Ambiente" toma el color de la carátula).
+                let _ = app.emit_filter("media-update", &state, |t| crate::is_dock(t) || crate::is_label(t, "island"));
                 *current = state;
             }
         }

@@ -126,8 +126,23 @@ function General({ s, update }: Props) {
             ["minimal", "Minimal", "Solo iconos"],
             ["neon", "Neón", "Borde de color que gira"],
             ["holo", "Holo", "Tornasol iridiscente"],
+            ["aurora", "Aurora", "Luces que ondulan dentro"],
+            ["ambient", "Ambiente", "Del color de la carátula"],
+            ["frost", "Escarcha", "Vidrio claro con reflejos"],
           ]}
           kind="dock"
+        />
+      </Group>
+      <Group title="Forma del Dock">
+        <StylePicker
+          value={s.dockLayout}
+          onChange={(dockLayout) => update({ dockLayout })}
+          options={[
+            ["floating", "Flotante", "Centrado, como siempre"],
+            ["full", "Barra completa", "De lado a lado"],
+            ["split", "Cápsulas", "Burbujas separadas"],
+          ]}
+          kind="docklayout"
         />
       </Group>
       <Group title="Movimiento">
@@ -158,7 +173,7 @@ function StylePicker<T extends string>({
   value: T;
   onChange: (v: T) => void;
   options: [T, string, string][];
-  kind: "island" | "dock" | "shape";
+  kind: "island" | "dock" | "shape" | "docklayout";
 }) {
   return (
     <div className="style-grid" role="radiogroup">
@@ -170,8 +185,20 @@ function StylePicker<T extends string>({
           className={`style-card ${value === id ? "on" : ""}`}
           onClick={() => onChange(id)}
         >
-          <span className={`mini ${kind === "shape" ? "island shape" : kind}`} data-style={kind === "shape" ? undefined : id} data-shape={kind === "shape" ? id : undefined}>
-            {kind === "shape" ? (
+          <span className={`mini ${kind === "shape" ? "island shape" : kind === "docklayout" ? "dock layout" : kind}`} data-style={kind === "shape" || kind === "docklayout" ? undefined : id} data-shape={kind === "shape" ? id : undefined} data-layout={kind === "docklayout" ? id : undefined}>
+            {kind === "docklayout" ? (
+              id === "split" ? (
+                <span className="mini-caps">
+                  <span className="mini-dock cap"><span className="mini-icon" /></span>
+                  <span className="mini-dock cap">{[0, 1, 2].map((i) => <span key={i} className="mini-icon" />)}</span>
+                  <span className="mini-dock cap"><span className="mini-icon" /></span>
+                </span>
+              ) : (
+                <span className={`mini-dock ${id === "full" ? "wide" : ""}`}>
+                  {[0, 1, 2, 3, 4].map((i) => <span key={i} className="mini-icon" style={{ animationDelay: `${i * 0.12}s` }} />)}
+                </span>
+              )
+            ) : kind === "shape" ? (
               <>
                 {id === "notch" && <span className="mini-edge" />}
                 <span className="mini-pill">

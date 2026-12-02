@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   AnimatePresence,
   MotionConfig,
@@ -11,7 +11,8 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { Menu } from "@tauri-apps/api/menu";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import type { PinnedApp, Radios, SystemStats, WindowInfo } from "../shared/types";
+import type { MediaState, PinnedApp, Radios, SystemStats, WindowInfo } from "../shared/types";
+import { useAmbientColor } from "../shared/useAmbientColor";
 import { useTauriEvent } from "../shared/useTauriEvent";
 import { useSettings } from "../shared/useSettings";
 
@@ -109,7 +110,7 @@ function useExtras(enabled: boolean) {
       setExtras([]);
       return;
     }
-    const load = () => invoke<Extra[]>("get_dock_extras").then(setExtras).catch(() => {});
+    const load = () => invoke<Extra[] | null>("get_dock_extras").then((x) => setExtras(x ?? [])).catch(() => {});
     load();
     const t = window.setInterval(load, 15_000);
     return () => window.clearInterval(t);
@@ -127,6 +128,8 @@ export function Dock() {
   // Hay un dock por monitor; el principal ("dock") lleva los accesos rápidos.
   const isPrimary = DOCK_LABEL === "dock";
   const extras = useExtras(settings.dockExtras && isPrimary);
+  const artwork = useArtwork(settings.dockStyle === "ambient");
+  const ambient = useAmbientColor(artwork, settings.accent);
 
   useEffect(() => {
     invoke<WindowInfo[]>("list_windows").then(setWindows).catch(() => {});
@@ -164,11 +167,24 @@ export function Dock() {
     else savePinned([...pinned, { path: item.path, name: item.name, icon: item.icon }]);
   };
 
+  // Forma del dock: en "Cápsulas" cada segmento lleva su propia superficie.
+  const layout = settings.dockLayout;
+  const split = layout === "split";
+  const edge = settings.dockStyle === "neon" ? "neon-edge" : settings.dockStyle === "holo" ? "holo-edge" : "";
+  const surface = `surface shine ${edge}`;
+  const layers = <SurfaceLayers style={settings.dockStyle} sheenKey={visible ? "on" : "off"} />;
+  const seg = (name: string) => (split ? `dock-seg ${surface} seg-${name}` : `dock-seg seg-${name}`);
+
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
-    <div className="dock-stage" data-style={settings.dockStyle}>
+    <div
+      className="dock-stage"
+      data-style={settings.dockStyle}
+      data-layout={layout}
+      style={{ "--ambient": ambient } as CSSProperties}
+    >
       <motion.div
-        className={`dock shine ${settings.dockStyle === "neon" ? "neon-edge" : settings.dockStyle === "holo" ? "holo-edge" : ""}`}
+        className={`dock ${split ? "" : surface}`}
         layout
         initial={{ y: 40, opacity: 0, scale: 0.96 }}
         animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0, scale: 1 }}
@@ -176,32 +192,88 @@ export function Dock() {
         onMouseMove={(e) => mouseX.set(e.clientX)}
         onMouseLeave={() => mouseX.set(Infinity)}
       >
-        {settings.dockStyle !== "minimal" && <span className="dock-sheen" key={visible ? "on" : "off"} />}
-        <StartButton mouseX={mouseX} />
-        <span className="separator" />
-        <AnimatePresence initial={true}>
-          {items.map((item, i) => [
-            i === firstUnpinned && firstUnpinned > 0 && <motion.span layout key="sep-pinned" className="separator" />,
-            <DockItem
-              key={item.key}
-              item={item}
-              mouseX={mouseX}
-              previews={settings.dockPreviews}
-              delay={cascade ? 0.15 + i * 0.035 : 0}
-              onTogglePin={() => togglePin(item)}
-            />,
-          ])}
-          {extras.length > 0 && <motion.span layout key="sep-extras" className="separator" />}
-          {extras.map((x) => (
-            <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
-          ))}
-          {settings.dockStatus && <motion.span layout key="sep-status" className="separator" />}
-          {settings.dockStatus && <StatusArea key="status" clock24={settings.clock24} />}
-        </AnimatePresence>
+        {!split && layers}
+
+        <motion.div layout className={seg("start")} transition={spring}>
+          {split && layers}
+          <StartButton mouseX={mouseX} />
+        </motion.div>
+        {!split && <span className="separator" />}
+
+        <motion.div layout className={seg("apps")} transition={spring}>
+          {split && layers}
+          <AnimatePresence initial={true}>
+            {items.map((item, i) => [
+              i === firstUnpinned && firstUnpinned > 0 && <motion.span layout key="sep-pinned" className="separator" />,
+              <DockItem
+                key={item.key}
+                item={item}
+                mouseX={mouseX}
+                previews={settings.dockPreviews}
+                delay={cascade ? 0.15 + i * 0.035 : 0}
+                onTogglePin={() => togglePin(item)}
+              />,
+            ])}
+          </AnimatePresence>
+        </motion.div>
+
+        {extras.length > 0 && (
+          <>
+            {!split && <span className="separator" />}
+            <motion.div layout className={seg("extras")} transition={spring}>
+              {split && layers}
+              <AnimatePresence initial={true}>
+                {extras.map((x) => (
+                  <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          </>
+        )}
+
+        {settings.dockStatus && (
+          <>
+            {!split && <span className="separator seg-status-sep" />}
+            <motion.div layout className={seg("status")} transition={spring}>
+              {split && layers}
+              <StatusArea clock24={settings.clock24} />
+            </motion.div>
+          </>
+        )}
       </motion.div>
     </div>
     </MotionConfig>
   );
+}
+
+/** Capas de fondo de una superficie: reflejo al aparecer y, en "Aurora", luces. */
+function SurfaceLayers({ style, sheenKey }: { style: string; sheenKey: string }) {
+  return (
+    <span className="surface-bg" aria-hidden="true">
+      {style === "aurora" && (
+        <>
+          <i className="dock-aurora d1" />
+          <i className="dock-aurora d2" />
+          <i className="dock-aurora d3" />
+        </>
+      )}
+      {style !== "minimal" && <span className="dock-sheen" key={sheenKey} />}
+    </span>
+  );
+}
+
+/** Carátula de lo que suena, para el estilo "Ambiente". */
+function useArtwork(enabled: boolean): string | null {
+  const [art, setArt] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) {
+      setArt(null);
+      return;
+    }
+    invoke<MediaState | null>("media_current").then((m) => setArt(m?.artwork ?? null)).catch(() => {});
+  }, [enabled]);
+  useTauriEvent<MediaState | null>("media-update", (m) => enabled && setArt(m?.artwork ?? null));
+  return art;
 }
 
 /**

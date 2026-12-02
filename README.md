@@ -68,7 +68,8 @@ Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorb
 - **Tema**: oscuro, claro o automático (sigue a Windows), y color de acento.
 - **10 estilos de Island**: Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla y Terminal.
 - **3 formas de Island**: Píldora flotante, Muesca (pegada arriba, como en un portátil) y Suave.
-- **5 estilos de dock**: Vidrio, Sólido, Minimal, Neón y Holo.
+- **8 estilos de dock**: Vidrio, Sólido, Minimal, Neón, Holo, Aurora, Ambiente (del color de la carátula) y Escarcha.
+- **3 formas de dock**: Flotante, Barra completa (de lado a lado) y Cápsulas (burbujas separadas).
 - **Animaciones** completas o reducidas.
 - Cada módulo se puede activar o desactivar por separado.
 
@@ -109,7 +110,7 @@ Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `
 
 | Sección | Opciones |
 |---|---|
-| **General** | Tema, color de acento, estilo y forma del Island, estilo del dock, animaciones, reloj de 24 h |
+| **General** | Tema, color de acento, estilo y forma del Island, estilo y forma del dock, animaciones, reloj de 24 h |
 | **Island** | Widgets de «Hoy» y ciudad del reloj mundial, visualizador, brillo ambiental, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, recordar archivos |
 | **Dock** | Ocultar la barra de Windows, modo fijo o auto-ocultar, atajos Win+número, varios monitores, vista previa, accesos rápidos, zona de estado |
 

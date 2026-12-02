@@ -28,6 +28,7 @@ export interface Settings {
   islandStyle: IslandStyle;
   islandShape: IslandShape;
   dockStyle: DockStyle;
+  dockLayout: DockLayout;
   motion: "full" | "reduced";
   lyrics: boolean;
   lyricsInPill: boolean;
@@ -50,7 +51,8 @@ export type IslandStyle =
   | "pearl"
   | "terminal";
 export type IslandShape = "pill" | "notch" | "squircle";
-export type DockStyle = "glass" | "solid" | "minimal" | "neon" | "holo";
+export type DockStyle = "glass" | "solid" | "minimal" | "neon" | "holo" | "aurora" | "ambient" | "frost";
+export type DockLayout = "floating" | "full" | "split";
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "dark",
@@ -77,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   islandStyle: "classic",
   islandShape: "pill",
   dockStyle: "glass",
+  dockLayout: "floating",
   motion: "full",
   lyrics: true,
   lyricsInPill: true,
