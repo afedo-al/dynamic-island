@@ -1373,7 +1373,55 @@
 .slide-text > span {
   display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* Letrero: el texto que no cabe se desliza hacia la izquierda. */
+.marquee {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.marquee > span {
+  flex: none;
+  will-change: transform;
+}
+
+.marquee-loop > span {
+  flex: none;
+}
+
+/* Bordes difuminados mientras se desliza (a la derecha queda texto por ver;
+   a la izquierda, texto ya leído). */
+.marquee.scrolling {
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  mask: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+}
+
+.marquee.scrolling.mid,
+.marquee.scrolling:has(.marquee-loop) {
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 22px), transparent);
+  mask: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 22px), transparent);
+}
+
+.marquee.scrolling.at-end {
+  -webkit-mask: linear-gradient(90deg, transparent, #000 16px);
+  mask: linear-gradient(90deg, transparent, #000 16px);
+}
+
+.marquee-loop {
+  display: inline-flex;
+  animation: marquee-loop linear infinite;
+}
+
+@keyframes marquee-loop {
+  0%, 18% { transform: translateX(0); }
+  100% { transform: translateX(var(--d)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-loop { animation: none; }
 }
 
 .row .slide-text.title {
@@ -1383,6 +1431,9 @@
 /* Línea de la letra en la píldora: un poco más suave que el título. */
 .slide-text.lyric {
   font-weight: 600;
+}
+
+.lyric-fill {
   background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--ambient) 60%, var(--text)));
   -webkit-background-clip: text;
   background-clip: text;
@@ -1489,42 +1540,78 @@
 /* Letra */
 .lyrics {
   position: relative;
-  height: 100px;
+  height: 150px;
   overflow: hidden;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 24px;
-  -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
-  mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 30px;
+  -webkit-mask: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  mask: linear-gradient(transparent, #000 18%, #000 82%, transparent);
 }
 
 .lyrics p {
   margin: 0;
-  height: 24px;
-  padding: 0 4px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   transform-origin: left center;
+  transition: background 0.2s;
+}
+
+/* Pulsar una línea salta a ese momento de la canción. */
+.lyrics.synced p:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.lyrics .lyric-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Karaoke: la línea actual se llena de color según avanza. */
-.lyrics p.now {
+.lyrics p.now .karaoke {
   background: linear-gradient(
     90deg,
     var(--text) var(--p, 0%),
-    color-mix(in srgb, var(--text) 45%, transparent) var(--p, 0%)
+    color-mix(in srgb, var(--text) 42%, transparent) var(--p, 0%)
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: none;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ambient) 45%, transparent));
+}
+
+.lyrics p.now {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--ambient) 50%, transparent));
 }
 
 .lyrics p.past,
 .lyrics p.future {
   color: var(--text-dim);
+}
+
+/* Pausa instrumental */
+.lyric-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  animation: lyric-dots-breathe 2.4s ease-in-out infinite;
+}
+
+.lyric-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: opacity 0.2s;
+}
+
+@keyframes lyric-dots-breathe {
+  50% { transform: scale(1.12); }
 }
 
 .lyrics.plain {

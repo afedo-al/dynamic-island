@@ -120,15 +120,28 @@ export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | 
   return lyrics;
 }
 
-/** Línea actual y cuánto se ha cantado de ella (0..1) para el efecto karaoke. */
-export function currentLine(lines: LyricLine[], positionMs: number): { index: number; progress: number } {
+/**
+ * Las líneas se resaltan un poco antes de cantarse (como hacen los
+ * reproductores), para que dé tiempo a leerlas.
+ */
+export const LYRICS_LEAD_MS = 250;
+
+/**
+ * Línea actual y cuánto se ha cantado de ella (0..1), para el efecto karaoke
+ * y el texto deslizante. Antes de la primera línea, `index` es -1 y
+ * `progress` mide la intro.
+ */
+export function currentLine(
+  lines: LyricLine[],
+  positionMs: number,
+): { index: number; progress: number; durationMs: number } {
   let index = -1;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].t <= positionMs) index = i;
     else break;
   }
-  if (index < 0) return { index, progress: 0 };
-  const start = lines[index].t;
-  const end = lines[index + 1]?.t ?? start + 4000;
-  return { index, progress: Math.min(1, Math.max(0, (positionMs - start) / Math.max(1, end - start))) };
+  const start = index < 0 ? 0 : lines[index].t;
+  const end = lines[index + 1]?.t ?? start + 5000;
+  const durationMs = Math.max(1, end - start);
+  return { index, progress: Math.min(1, Math.max(0, (positionMs - start) / durationMs)), durationMs };
 }

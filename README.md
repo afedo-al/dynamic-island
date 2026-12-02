@@ -36,7 +36,7 @@ La píldora cambia de forma según lo más importante en cada momento:
 | Estado | Qué muestra |
 |---|---|
 | **Reposo** | Hora (con dígitos que ruedan), batería y clima |
-| **Música** | Carátula, título o **la línea de la letra que suena**, y un **visualizador que reacciona al audio real** |
+| **Música** | Carátula, título o **la línea de la letra que suena** (si no cabe, se desliza como un letrero), y un **visualizador que reacciona al audio real** |
 | **Actividad** | Descargas, builds, Pomodoro… con su progreso y botones de acción |
 | **Volumen / brillo** | Una barra con el nivel al cambiarlos (sustituye al indicador de Windows) |
 | **Cargador** | Una batería que se llena al conectarlo |
@@ -47,7 +47,7 @@ La píldora cambia de forma según lo más importante en cada momento:
 Al **pasar el cursor** se expande con cinco pestañas:
 
 - **Hoy**: tu día de un vistazo, con fecha, ciudad, clima con máxima y mínima, la semana con hoy resaltado, tareas pendientes y la siguiente. Debajo, **dos widgets a elegir** (clima, reloj mundial, fase de la luna, batería, sistema, Pomodoro o siguiente tarea) y la **lista de tareas**, con hora opcional y **recordatorio**: a su hora, el Island la muestra con los botones *Hecho* y *+10 min*.
-- **Música**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** y actividades.
+- **Música**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** (la línea que suena se llena de color, las largas se deslizan, las pausas instrumentales se ven como puntos y **al pulsar una línea la canción salta a ella**) y actividades.
 - **Agenda**: calendario del mes y temporizador **Pomodoro** (25/5 min) con confeti al terminar.
 - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
 - **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
@@ -105,7 +105,8 @@ Cuando haya versiones, se descargará el instalador `.exe` desde la sección **R
 | Abrir el Island | Pasar el cursor por encima |
 | Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `mareola.exe --settings` |
 | Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
-| Ver la letra | Island abierto → botón de letra junto a la canción |
+| Ver la letra | Island abierto → botón de letra junto a la canción (se recuerda abierta) |
+| Saltar a una parte de la canción | Pulsar esa línea de la letra |
 | Guardar archivos en el Island | Arrastrarlos sobre la píldora (uno o varios) |
 | Sacar un archivo del Island | Arrastrarlo desde la pestaña Archivos a cualquier app |
 | Abrir la app N del dock | `Win` + `1`…`9` |

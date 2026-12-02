@@ -117,7 +117,14 @@ export function Island() {
   const now = useClock();
   const [tab, setTab] = useState<Tab>("today");
   const lyrics = useLyrics(media, settings.lyrics);
-  const [lyricsOpen, setLyricsOpen] = useState(false);
+  // Se recuerda si la letra estaba abierta.
+  const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("mareola.lyricsOpen") === "1");
+  const setLyricsOpen = (update: (open: boolean) => boolean) =>
+    setLyricsOpenState((open) => {
+      const next = update(open);
+      localStorage.setItem("mareola.lyricsOpen", next ? "1" : "0");
+      return next;
+    });
   const showLyrics = lyricsOpen && !!lyrics;
   const ambient = useAmbientColor(settings.ambient ? media?.artwork : null, settings.accent);
 
@@ -178,9 +185,9 @@ export function Island() {
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
     else if (media) {
-      // Con la letra abierta solo cabe una actividad debajo.
-      const shown = activities.slice(0, showLyrics ? 1 : 2);
-      content = 156 + (showLyrics ? 110 : 0) + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
+      // Con la letra abierta no caben actividades debajo.
+      const shown = activities.slice(0, showLyrics ? 0 : 2);
+      content = 156 + (showLyrics ? 160 : 0) + (shown.length ? 10 + shown.length * 46 + actionRows(shown) : 0);
     } else {
       const shown = activities.slice(0, 3);
       content = 48 + (shown.length ? shown.length * 46 + actionRows(shown) : 40);
@@ -630,9 +637,10 @@ function NowPanel({
           lyricsOpen={lyricsOpen}
           onToggleLyrics={onToggleLyrics}
         />
-        {activities.length > 0 && (
+        {/* Con la letra abierta no caben actividades debajo (siguen en la píldora). */}
+        {activities.length > 0 && !lyricsOpen && (
           <ul className="activity-list">
-            {activities.slice(0, lyricsOpen ? 1 : 2).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
+            {activities.slice(0, 2).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
           </ul>
         )}
       </>

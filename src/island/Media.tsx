@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import type { MediaState } from "../shared/types";
 import { useTauriEvent } from "../shared/useTauriEvent";
-import { currentLine, type Lyrics } from "./useLyrics";
+import { currentLine, LYRICS_LEAD_MS, type LyricLine, type Lyrics } from "./useLyrics";
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const slide = {
@@ -31,8 +31,99 @@ export function usePosition(media: MediaState, tickMs = 500): number {
     const t = window.setInterval(() => setNow(Date.now()), tickMs);
     return () => window.clearInterval(t);
   }, [media.playing, tickMs]);
+  return positionAt(media, now);
+}
+
+function positionAt(media: MediaState, now: number) {
   const elapsed = media.playing ? Math.max(0, now - media.updatedAtMs) : 0;
   return Math.min(media.positionMs + elapsed, media.durationMs || Infinity);
+}
+
+/** Como usePosition, pero a cada fotograma: para la letra y el texto deslizante. */
+function useSmoothPosition(media: MediaState): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!media.playing) return;
+    let frame = 0;
+    const tick = () => {
+      setNow(Date.now());
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [media.playing]);
+  return positionAt(media, now);
+}
+
+/**
+ * Texto tipo letrero LED: si no cabe, se desliza hacia la izquierda.
+ * - Con `progress` (0..1, lo cantado de la línea) el desplazamiento va al
+ *   ritmo de la canción: espera un momento, recorre el texto y termina justo
+ *   antes de la línea siguiente. En pausa se queda quieto.
+ * - Sin `progress` (título), pasa en bucle continuo.
+ */
+export function Marquee({
+  text,
+  progress,
+  innerClassName,
+  innerStyle,
+}: {
+  text: string;
+  progress?: number;
+  innerClassName?: string;
+  innerStyle?: CSSProperties;
+}) {
+  const box = useRef<HTMLSpanElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState({ overflow: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!box.current || !inner.current) return;
+      const width = inner.current.scrollWidth;
+      setSize({ overflow: Math.max(0, Math.ceil(width - box.current.clientWidth)), width });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (box.current) ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [text]);
+
+  const { overflow, width } = size;
+  const moving = overflow > 2;
+
+  if (moving && progress == null) {
+    // Bucle: dos copias seguidas; al llegar a la segunda se reinicia sin salto.
+    const GAP = 48;
+    const distance = width + GAP;
+    return (
+      <span ref={box} className="marquee scrolling">
+        <span
+          className="marquee-loop"
+          style={{ "--d": `${-distance}px`, animationDuration: `${Math.max(6, distance / 32)}s` } as CSSProperties}
+        >
+          <span ref={inner} className={innerClassName} style={innerStyle}>{text}</span>
+          <span className={innerClassName} style={{ ...innerStyle, marginLeft: GAP }} aria-hidden="true">{text}</span>
+        </span>
+      </span>
+    );
+  }
+
+  // Espera el 12 % de la línea, se desliza hasta el 85 % y se queda al final.
+  const t = progress == null ? 0 : Math.min(1, Math.max(0, (progress - 0.12) / 0.73));
+  const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+  const x = moving ? -(overflow + 6) * eased : 0;
+  return (
+    <span ref={box} className={`marquee ${moving ? "scrolling" : ""} ${moving && t >= 1 ? "at-end" : ""} ${moving && t > 0 && t < 1 ? "mid" : ""}`}>
+      <span
+        ref={inner}
+        className={innerClassName}
+        style={{ ...innerStyle, transform: `translateX(${x}px)` }}
+      >
+        {text}
+      </span>
+    </span>
+  );
 }
 
 function formatTime(ms: number) {
@@ -96,13 +187,16 @@ export function Bars({ playing, levels, max = 15 }: { playing: boolean; levels?:
   );
 }
 
-/** Texto que entra desde abajo al cambiar (título o línea de la letra). */
-function SlideText({ text, className }: { text: string; className: string }) {
+/**
+ * Texto que entra desde abajo al cambiar (título o línea de la letra) y, si
+ * no cabe, se desliza como un letrero.
+ */
+function SlideText({ text, className, progress }: { text: string; className: string; progress?: number }) {
   return (
     <span className={`slide-text ${className}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={text} {...slide}>
-          {text}
+          <Marquee text={text} progress={progress} innerClassName={className.includes("lyric") ? "lyric-fill" : undefined} />
         </motion.span>
       </AnimatePresence>
     </span>
@@ -111,11 +205,12 @@ function SlideText({ text, className }: { text: string; className: string }) {
 
 /** Línea de la letra que suena ahora (o null si no hay letra sincronizada). */
 function useCurrentLyric(media: MediaState, lyrics: Lyrics | null | undefined) {
-  const position = usePosition(media, 200);
+  const position = useSmoothPosition(media) + LYRICS_LEAD_MS;
   if (!lyrics || lyrics.status !== "found" || !lyrics.synced) return null;
-  const { index } = currentLine(lyrics.lines, position);
+  const { index, progress } = currentLine(lyrics.lines, position);
   const line = lyrics.lines[index]?.text;
-  return line ? line : index >= 0 ? "♪" : null;
+  if (index < 0) return null;
+  return { text: line || "♪", progress };
 }
 
 /** Píldora: carátula + título (o la línea de la letra) + barras. */
@@ -132,7 +227,11 @@ export function MediaCompact({
   return (
     <>
       <Artwork media={media} size={24} radius={7} glow />
-      <SlideText className={`title ${lyric ? "lyric" : ""}`} text={lyric ?? media.title} />
+      <SlideText
+        className={`title ${lyric ? "lyric" : ""}`}
+        text={lyric?.text ?? media.title}
+        progress={lyric?.progress}
+      />
       <Bars playing={media.playing} levels={levels} />
     </>
   );
@@ -160,9 +259,29 @@ function WaveProgress({ progress, playing }: { progress: number; playing: boolea
   );
 }
 
-/** Letra con efecto karaoke: la línea actual se "llena" mientras se canta. */
+/** Pausa instrumental: tres puntos que se encienden mientras dura. */
+function LyricDots({ progress }: { progress: number }) {
+  return (
+    <span className="lyric-dots" aria-label="Instrumental">
+      {[0, 1, 2].map((i) => (
+        <i key={i} style={{ opacity: 0.25 + 0.75 * Math.min(1, Math.max(0, progress * 3 - i)) }} />
+      ))}
+    </span>
+  );
+}
+
+/** Altura de cada línea de la letra sincronizada (px). */
+const LINE = 30;
+/** Antes de la primera línea, si la intro es larga, se muestran los puntos. */
+const INTRO_MIN_MS = 2500;
+
+/**
+ * Letra sincronizada: la línea que suena va en el centro, se "llena" de color
+ * mientras se canta y, si es larga, se desliza como un letrero. Al pulsar una
+ * línea, la canción salta a ese momento.
+ */
 function LyricsView({ media, lyrics }: { media: MediaState; lyrics: Lyrics }) {
-  const position = usePosition(media, 100);
+  const position = useSmoothPosition(media) + LYRICS_LEAD_MS;
 
   if (lyrics.status === "loading") {
     return (
@@ -184,27 +303,51 @@ function LyricsView({ media, lyrics }: { media: MediaState; lyrics: Lyrics }) {
     );
   }
 
-  const { index, progress } = currentLine(lyrics.lines, position);
-  const LINE = 24;
+  return <SyncedLyrics lines={lyrics.lines} position={position} />;
+}
+
+function SyncedLyrics({ lines: raw, position }: { lines: LyricLine[]; position: number }) {
+  // Intro larga: una "línea" vacía al principio para mostrar los puntos.
+  const lines = useMemo(
+    () => (raw.length && raw[0].t > INTRO_MIN_MS ? [{ t: 0, text: "" }, ...raw] : raw),
+    [raw],
+  );
+  const { index, progress } = currentLine(lines, position);
+  const seek = (t: number) => invoke("media_seek", { positionMs: Math.max(0, t) }).catch(() => {});
+
   return (
     <div className="lyrics synced">
       <motion.div
         className="lyrics-scroll"
-        animate={{ y: LINE * 1.5 - Math.max(index, 0) * LINE }}
-        transition={{ type: "spring", stiffness: 170, damping: 26 }}
+        animate={{ y: LINE * 2 - Math.max(index, 0) * LINE }}
+        transition={{ type: "spring", stiffness: 160, damping: 24 }}
       >
-        {lyrics.lines.map((l, i) => {
+        {lines.map((l, i) => {
           const d = i - index;
           const isNow = d === 0;
           return (
             <motion.p
               key={i}
               className={isNow ? "now" : d < 0 ? "past" : "future"}
-              style={isNow ? ({ "--p": `${progress * 100}%` } as CSSProperties) : undefined}
-              animate={{ opacity: isNow ? 1 : Math.max(0.18, 0.55 - Math.abs(d) * 0.14), scale: isNow ? 1 : 0.96 }}
-              transition={{ duration: 0.3 }}
+              animate={{
+                opacity: isNow ? 1 : Math.max(0.16, (d < 0 ? 0.42 : 0.6) - (Math.abs(d) - 1) * 0.15),
+                scale: isNow ? 1 : 0.94,
+              }}
+              transition={{ duration: 0.35 }}
+              onClick={() => seek(l.t)}
             >
-              {l.text || "♪"}
+              {!l.text ? (
+                <LyricDots progress={isNow ? progress : 0} />
+              ) : isNow ? (
+                <Marquee
+                  text={l.text}
+                  progress={progress}
+                  innerClassName="karaoke"
+                  innerStyle={{ "--p": `${progress * 100}%` } as CSSProperties}
+                />
+              ) : (
+                <span className="lyric-text">{l.text}</span>
+              )}
             </motion.p>
           );
         })}
@@ -266,7 +409,7 @@ export function MediaCard({
           <motion.div
             key="lyrics"
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 100 }}
+            animate={{ opacity: 1, height: 150 }}
             exit={{ opacity: 0, height: 0 }}
             transition={spring}
             style={{ overflow: "hidden" }}

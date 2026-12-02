@@ -84,6 +84,7 @@ fn main() {
             media::media_toggle,
             media::media_next,
             media::media_previous,
+            media::media_seek,
             system::system_stats,
             audio::set_volume,
             audio::set_mute,

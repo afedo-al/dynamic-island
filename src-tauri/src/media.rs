@@ -45,6 +45,8 @@ enum Command {
     TogglePlay,
     Next,
     Previous,
+    /// Saltar a una posición (ms desde el inicio de la canción).
+    Seek(i64),
 }
 
 static COMMANDS: OnceLock<Mutex<Sender<Command>>> = OnceLock::new();
@@ -112,6 +114,10 @@ fn run(session: &Session, cmd: Command) -> windows::core::Result<()> {
         Command::TogglePlay => session.TryTogglePlayPauseAsync()?,
         Command::Next => session.TrySkipNextAsync()?,
         Command::Previous => session.TrySkipPreviousAsync()?,
+        Command::Seek(ms) => {
+            let start = session.GetTimelineProperties()?.StartTime()?.Duration;
+            session.TryChangePlaybackPositionAsync(start + ms.max(0) * 10_000)?
+        }
     };
     op.get()?;
     Ok(())
@@ -218,4 +224,10 @@ pub fn media_next() {
 #[tauri::command]
 pub fn media_previous() {
     send(Command::Previous);
+}
+
+/// Saltar a un momento de la canción (al pulsar una línea de la letra).
+#[tauri::command]
+pub fn media_seek(position_ms: i64) {
+    send(Command::Seek(position_ms));
 }
