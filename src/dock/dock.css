@@ -105,6 +105,103 @@
   background: var(--text-dim);
 }
 
+/* ---------- Zona de estado ---------- */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  margin-bottom: 1px;
+}
+
+.status button {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  border-radius: 12px;
+  cursor: default;
+  transition: background 0.15s;
+}
+
+.status button:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.status-group {
+  gap: 8px;
+  height: 40px;
+  padding: 0 10px;
+}
+
+.status-group svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.status-group svg.off {
+  opacity: 0.35;
+}
+
+.status-group .stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.status-battery {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-battery svg {
+  width: 21px;
+  height: 21px;
+}
+
+.status-battery .level {
+  fill: var(--ok);
+}
+
+.status-battery.low .level {
+  fill: var(--danger);
+}
+
+.status-battery .bolt {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.6;
+}
+
+.status-clock {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  height: 40px;
+  padding: 0 10px;
+  line-height: 1.2;
+}
+
+.clock-time {
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-date {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 :root[data-theme="light"] .dot.on {
   box-shadow: none;
 }

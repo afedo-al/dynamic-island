@@ -82,6 +82,27 @@ pub fn start_watcher(app: AppHandle) {
     });
 }
 
+/// Sube o baja el volumen (teclas de volumen). Subir/bajar quita el silencio.
+pub fn step(delta: f32) {
+    if let Ok(ep) = endpoint() {
+        unsafe {
+            let now = ep.GetMasterVolumeLevelScalar().unwrap_or(0.0);
+            let next = ((now + delta) * 50.0).round() / 50.0; // pasos de 2 %
+            let _ = ep.SetMasterVolumeLevelScalar(next.clamp(0.0, 1.0), std::ptr::null());
+            let _ = ep.SetMute(false, std::ptr::null());
+        }
+    }
+}
+
+pub fn toggle_mute() {
+    if let Ok(ep) = endpoint() {
+        unsafe {
+            let muted = ep.GetMute().map(|m| m.as_bool()).unwrap_or(false);
+            let _ = ep.SetMute(!muted, std::ptr::null());
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn set_volume(level: f32) {
     if let Ok(ep) = endpoint() {

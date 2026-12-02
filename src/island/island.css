@@ -249,6 +249,16 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
+/* Brillo: tono cálido en lugar del color de acento. */
+.row.hud.brightness .hud-icon {
+  color: #fbbf24;
+}
+
+.row.hud.brightness .hud-fill {
+  background: linear-gradient(90deg, #f59e0b, #fde68a);
+  box-shadow: 0 0 10px rgb(251 191 36 / 0.55);
+}
+
 .hud-value {
   width: 24px;
   text-align: right;
@@ -938,6 +948,18 @@
   height: 100%;
   border-radius: 4px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.volume.brightness .volume-icon {
+  color: #fbbf24;
+}
+
+.volume.brightness .volume-icon svg {
+  fill: currentColor;
+}
+
+.volume.brightness .volume-fill {
+  background: linear-gradient(90deg, #f59e0b, #fde68a);
 }
 
 .volume.muted .volume-fill {

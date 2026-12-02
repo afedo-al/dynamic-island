@@ -17,9 +17,10 @@ use windows::Win32::Graphics::Gdi::{
     DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
     BI_RGB, DIB_RGB_COLORS, HBITMAP,
 };
+use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
-    VK_LWIN,
+    VIRTUAL_KEY, VK_LWIN,
 };
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -43,6 +44,12 @@ pub struct WindowInfo {
     pub icon: Option<String>,
     pub active: bool,
     pub minimized: bool,
+    /// Monitor en el que está (para el dock de cada monitor).
+    pub monitor: i64,
+}
+
+fn monitor_of(h: HWND) -> i64 {
+    unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST).0 as isize as i64 }
 }
 
 /// Última ventana en primer plano que no es nuestra (la actualiza window_watcher).
@@ -126,6 +133,7 @@ unsafe fn describe(h: HWND, own_pid: u32, fg: isize) -> Option<WindowInfo> {
         app_name,
         active: h.0 as isize == fg,
         minimized: IsIconic(h).as_bool(),
+        monitor: monitor_of(h),
     })
 }
 
@@ -354,25 +362,53 @@ pub async fn activate_window(hwnd: i64) {
     }
 }
 
-/// Abre el menú Inicio simulando la tecla Windows (sin la barra nativa no hay botón).
-#[tauri::command]
-pub async fn open_start_menu() {
-    let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
+fn key(vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
-            ki: KEYBDINPUT {
-                wVk: VK_LWIN,
-                wScan: 0,
-                dwFlags: flags,
-                time: 0,
-                dwExtraInfo: 0,
-            },
+            ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 },
         },
-    };
-    let inputs = [key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)];
+    }
+}
+
+/// Pulsa Win (+ otra tecla opcional), como si lo hiciera el usuario.
+fn press_win(with: Option<VIRTUAL_KEY>) {
+    let down = KEYBD_EVENT_FLAGS(0);
+    let mut inputs = vec![key(VK_LWIN, down)];
+    if let Some(k) = with {
+        inputs.push(key(k, down));
+        inputs.push(key(k, KEYEVENTF_KEYUP));
+    }
+    inputs.push(key(VK_LWIN, KEYEVENTF_KEYUP));
     unsafe {
         SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
     }
+}
+
+/// Abre el menú Inicio simulando la tecla Windows (sin la barra nativa no hay botón).
+#[tauri::command]
+pub async fn open_start_menu() {
+    press_win(None);
+}
+
+/// Paneles de Windows para la zona de estado del dock:
+/// "quick" = Configuración rápida (Win+A), "notifications" = notificaciones y calendario (Win+N).
+#[tauri::command]
+pub async fn open_shell_flyout(kind: String) -> Result<(), String> {
+    let k = match kind.as_str() {
+        "quick" => 0x41,
+        "notifications" => 0x4E,
+        _ => return Err("panel desconocido".into()),
+    };
+    press_win(Some(VIRTUAL_KEY(k)));
+    Ok(())
+}
+
+/// Monitor en el que está un dock (para que muestre solo las ventanas de ese monitor).
+#[tauri::command]
+pub fn dock_monitor(window: tauri::WebviewWindow) -> Result<i64, String> {
+    let h = window.hwnd().map_err(|e| e.to_string())?;
+    Ok(monitor_of(HWND(h.0 as *mut c_void)))
 }
 
 #[tauri::command]

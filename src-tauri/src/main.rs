@@ -2,6 +2,7 @@
 
 mod appbar;
 mod audio;
+mod brightness;
 mod events_server;
 mod extras;
 mod hotkeys;
@@ -25,17 +26,27 @@ use std::time::Duration;
 use settings::Settings;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, EventTarget, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindowBuilder};
 
 /// Alto del dock en píxeles lógicos.
 const DOCK_HEIGHT: f64 = 72.0;
 
-/// Evita que dos recolocaciones del dock se pisen.
+/// Evita que dos recolocaciones de los docks se pisen.
 static LAYOUT_LOCK: Mutex<()> = Mutex::new(());
 
-/// Deja todo como estaba: libera el espacio del dock y devuelve la barra nativa.
+/// ¿El evento va a una ventana de dock? (hay una por monitor: "dock", "dock-1"…)
+pub fn is_dock(target: &EventTarget) -> bool {
+    matches!(target, EventTarget::WebviewWindow { label } if label.starts_with("dock"))
+}
+
+pub fn is_label(target: &EventTarget, name: &str) -> bool {
+    matches!(target, EventTarget::WebviewWindow { label } if label == name)
+}
+
+/// Deja todo como estaba: libera el espacio de los docks y devuelve la barra nativa.
 fn cleanup() {
     hotkeys::set_enabled(false);
+    hotkeys::set_volume_keys(false);
     appbar::remove();
     taskbar::restore();
 }
@@ -59,6 +70,8 @@ fn main() {
             win::activate_window,
             win::close_window,
             win::open_start_menu,
+            win::open_shell_flyout,
+            win::dock_monitor,
             island::set_island_hit_rect,
             media::media_current,
             media::media_toggle,
@@ -67,6 +80,8 @@ fn main() {
             system::system_stats,
             audio::set_volume,
             audio::set_mute,
+            brightness::get_brightness,
+            brightness::set_brightness,
             radios::get_radios,
             radios::set_radio,
             pins::get_pinned,
@@ -82,6 +97,7 @@ fn main() {
             shelf::clear_shelf,
             shelf::open_shelf_item,
             shelf::reveal_shelf_item,
+            shelf::drag_shelf_item,
             extras::get_dock_extras,
             extras::open_extra,
             events_server::activity_action,
@@ -92,12 +108,16 @@ fn main() {
             if let Some(island) = app.get_webview_window("island") {
                 island::init(&island)?;
             }
-            layout_dock(app.handle().clone());
+            let s = settings::get();
+            hotkeys::set_volume_keys(s.custom_volume_keys);
+            layout_docks(app.handle().clone());
+            watch_monitors(app.handle().clone());
             window_watcher::start(app.handle().clone());
             events_server::start(app.handle().clone());
             media::start(app.handle().clone());
             system::start(app.handle().clone());
             audio::start_watcher(app.handle().clone());
+            brightness::start(app.handle().clone());
             visualizer::start(app.handle().clone());
             hotkeys::start(app.handle().clone());
             Ok(())
@@ -114,16 +134,33 @@ fn main() {
 
 /// Reacciona a un cambio de ajustes que afecta al backend.
 pub fn apply_settings(app: &AppHandle, old: &Settings, new: &Settings) {
-    if old.hide_taskbar != new.hide_taskbar || old.dock_mode != new.dock_mode {
-        layout_dock(app.clone());
+    hotkeys::set_volume_keys(new.custom_volume_keys);
+    if old.hide_taskbar != new.hide_taskbar
+        || old.dock_mode != new.dock_mode
+        || old.dock_all_monitors != new.dock_all_monitors
+    {
+        layout_docks(app.clone());
     } else {
         hotkeys::set_enabled(new.win_hotkeys && new.hide_taskbar);
     }
 }
 
-/// Oculta o muestra la barra nativa según los ajustes y vuelve a colocar el dock.
-/// El cambio de la barra es asíncrono en Explorer, así que se espera un momento.
-fn layout_dock(app: AppHandle) {
+/// Etiqueta del dock de cada monitor: el principal es "dock".
+fn dock_label(index: usize, primary: bool) -> String {
+    if primary {
+        "dock".into()
+    } else {
+        format!("dock-{index}")
+    }
+}
+
+fn same_monitor(a: &Monitor, b: &Monitor) -> bool {
+    a.position() == b.position() && a.size() == b.size()
+}
+
+/// Crea, coloca o cierra los docks según los monitores y los ajustes.
+/// El cambio de la barra nativa es asíncrono en Explorer, así que se espera un momento.
+fn layout_docks(app: AppHandle) {
     thread::spawn(move || {
         let Ok(_guard) = LAYOUT_LOCK.lock() else { return };
         let s = settings::get();
@@ -135,15 +172,82 @@ fn layout_dock(app: AppHandle) {
         }
         hotkeys::set_enabled(s.win_hotkeys && s.hide_taskbar);
         thread::sleep(Duration::from_millis(350));
-        let Some(dock) = app.get_webview_window("dock") else { return };
-        let result = if s.dock_mode == "autohide" {
-            appbar::init_floating(&app, &dock, DOCK_HEIGHT)
-        } else {
-            appbar::disable_autohide(&app);
-            appbar::init_dock(&dock, DOCK_HEIGHT)
+
+        let primary = app.primary_monitor().ok().flatten();
+        let monitors = app.available_monitors().unwrap_or_default();
+        let mut wanted: Vec<(String, Monitor)> = Vec::new();
+        for (i, m) in monitors.into_iter().enumerate() {
+            let is_primary = primary.as_ref().is_some_and(|p| same_monitor(p, &m));
+            if is_primary || s.dock_all_monitors {
+                wanted.push((dock_label(i, is_primary), m));
+            }
+        }
+
+        // Cerrar docks de monitores que ya no están (o si se desactivó "todos los monitores").
+        for (label, window) in app.webview_windows() {
+            if label.starts_with("dock-") && !wanted.iter().any(|(l, _)| *l == label) {
+                appbar::forget(&label);
+                let _ = window.destroy();
+            }
+        }
+
+        for (label, monitor) in wanted {
+            let window = match app.get_webview_window(&label) {
+                Some(w) => w,
+                None => match create_dock_window(&app, &label) {
+                    Ok(w) => w,
+                    Err(e) => {
+                        eprintln!("[dock] no se pudo crear {label}: {e}");
+                        continue;
+                    }
+                },
+            };
+            let result = if s.dock_mode == "autohide" {
+                appbar::init_floating(&app, &window, &monitor, DOCK_HEIGHT)
+            } else {
+                appbar::init_fixed(&app, &window, &monitor, DOCK_HEIGHT)
+            };
+            if let Err(e) = result {
+                eprintln!("[dock] no se pudo colocar {label}: {e}");
+            }
+        }
+    });
+}
+
+/// Ventana de dock para un monitor secundario (misma configuración que "dock").
+fn create_dock_window(app: &AppHandle, label: &str) -> tauri::Result<tauri::WebviewWindow> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App("dock.html".into()))
+        .title("Dock")
+        .transparent(true)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .shadow(false)
+        .focused(false)
+        .visible(false)
+        .inner_size(800.0, DOCK_HEIGHT)
+        .build()
+}
+
+/// Si cambian los monitores (conectar/desconectar, resolución), recolocar los docks.
+fn watch_monitors(app: AppHandle) {
+    thread::spawn(move || {
+        let snapshot = |app: &AppHandle| -> Vec<(i32, i32, u32, u32)> {
+            app.available_monitors()
+                .unwrap_or_default()
+                .iter()
+                .map(|m| (m.position().x, m.position().y, m.size().width, m.size().height))
+                .collect()
         };
-        if let Err(e) = result {
-            eprintln!("[dock] no se pudo colocar: {e}");
+        let mut last = snapshot(&app);
+        loop {
+            thread::sleep(Duration::from_secs(3));
+            let now = snapshot(&app);
+            if now != last {
+                last = now;
+                layout_docks(app.clone());
+            }
         }
     });
 }

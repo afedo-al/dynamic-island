@@ -35,6 +35,15 @@ pub struct Settings {
     pub dock_previews: bool,
     pub dock_extras: bool,
     pub win_hotkeys: bool,
+    // Añadidos después (con valor por defecto si faltan en el archivo)
+    pub brightness_hud: bool,
+    /// Las teclas de volumen las maneja la app: sin el indicador de Windows.
+    pub custom_volume_keys: bool,
+    pub dock_all_monitors: bool,
+    /// En cada monitor, el dock muestra solo las ventanas de ese monitor.
+    pub dock_own_windows: bool,
+    /// Zona de estado (Wi-Fi, volumen, batería, reloj) al final del dock.
+    pub dock_status: bool,
 }
 
 impl Default for Settings {
@@ -56,6 +65,11 @@ impl Default for Settings {
             dock_previews: true,
             dock_extras: true,
             win_hotkeys: true,
+            brightness_hud: true,
+            custom_volume_keys: true,
+            dock_all_monitors: true,
+            dock_own_windows: true,
+            dock_status: true,
         }
     }
 }

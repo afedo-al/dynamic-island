@@ -110,6 +110,15 @@ function IslandSection({ s, update }: Props) {
         <Row label="Indicador de volumen" hint="El Island muestra el nivel al cambiar el volumen.">
           <Toggle on={s.volumeHud} onChange={(volumeHud) => update({ volumeHud })} />
         </Row>
+        <Row
+          label="Reemplazar el indicador de Windows"
+          hint="Las teclas de volumen las maneja la app, así no aparece el aviso nativo."
+        >
+          <Toggle on={s.customVolumeKeys} onChange={(customVolumeKeys) => update({ customVolumeKeys })} />
+        </Row>
+        <Row label="Indicador de brillo" hint="El Island muestra el nivel al cambiar el brillo (teclas Fn).">
+          <Toggle on={s.brightnessHud} onChange={(brightnessHud) => update({ brightnessHud })} />
+        </Row>
       </Group>
       <Group title="Clima">
         <WeatherCity s={s} update={update} />
@@ -145,12 +154,23 @@ function DockSection({ s, update }: Props) {
           <Toggle on={s.winHotkeys} onChange={(winHotkeys) => update({ winHotkeys })} />
         </Row>
       </Group>
+      <Group title="Varios monitores">
+        <Row label="Dock en todos los monitores">
+          <Toggle on={s.dockAllMonitors} onChange={(dockAllMonitors) => update({ dockAllMonitors })} />
+        </Row>
+        <Row label="Solo las ventanas de cada monitor" hint="Cada dock muestra las apps abiertas en su pantalla.">
+          <Toggle on={s.dockOwnWindows} onChange={(dockOwnWindows) => update({ dockOwnWindows })} />
+        </Row>
+      </Group>
       <Group title="Contenido">
         <Row label="Vista previa de ventanas" hint="Miniaturas en vivo al dejar el cursor sobre un icono.">
           <Toggle on={s.dockPreviews} onChange={(dockPreviews) => update({ dockPreviews })} />
         </Row>
         <Row label="Accesos rápidos" hint="Descargas, Documentos y Papelera al final del dock.">
           <Toggle on={s.dockExtras} onChange={(dockExtras) => update({ dockExtras })} />
+        </Row>
+        <Row label="Zona de estado" hint="Wi-Fi, volumen, batería y reloj; abren los paneles de Windows.">
+          <Toggle on={s.dockStatus} onChange={(dockStatus) => update({ dockStatus })} />
         </Row>
       </Group>
     </>

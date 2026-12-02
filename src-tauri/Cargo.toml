@@ -19,6 +19,9 @@ base64 = "0.22"
 version = "0.61"
 features = [
   "Devices_Radios",
+  "Win32_Devices_Display",
+  "Win32_System_Ole",
+  "Win32_System_Wmi",
   "Foundation",
   "Foundation_Collections",
   "Media_Control",

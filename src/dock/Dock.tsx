@@ -9,9 +9,19 @@ import {
 } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import { Menu } from "@tauri-apps/api/menu";
-import type { PinnedApp, WindowInfo } from "../shared/types";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import type { PinnedApp, Radios, SystemStats, WindowInfo } from "../shared/types";
 import { useTauriEvent } from "../shared/useTauriEvent";
 import { useSettings } from "../shared/useSettings";
+
+/** Etiqueta de esta ventana: "dock" en el monitor principal, "dock-N" en los demás. */
+const DOCK_LABEL = (() => {
+  try {
+    return getCurrentWebviewWindow().label;
+  } catch {
+    return "dock";
+  }
+})();
 
 /** Una entrada del dock: app anclada, abierta, o ambas. */
 interface Item {
@@ -108,18 +118,30 @@ function useExtras(enabled: boolean) {
 
 export function Dock() {
   const [settings] = useSettings();
-  const [windows, setWindows] = useState<WindowInfo[]>([]);
+  const [allWindows, setWindows] = useState<WindowInfo[]>([]);
   const [pinned, savePinned] = usePinned();
   const [visible, setVisible] = useState(true);
+  const [monitor, setMonitor] = useState<number | null>(null);
   const mouseX = useMotionValue(Infinity);
-  const extras = useExtras(settings.dockExtras);
+  // Hay un dock por monitor; el principal ("dock") lleva los accesos rápidos.
+  const isPrimary = DOCK_LABEL === "dock";
+  const extras = useExtras(settings.dockExtras && isPrimary);
 
   useEffect(() => {
     invoke<WindowInfo[]>("list_windows").then(setWindows).catch(() => {});
+    // El monitor de este dock puede cambiar si se reordenan las pantallas.
+    const load = () => invoke<number>("dock_monitor").then(setMonitor).catch(() => {});
+    load();
+    const t = window.setInterval(load, 5000);
+    return () => window.clearInterval(t);
   }, []);
   useTauriEvent<WindowInfo[]>("windows-changed", setWindows);
   useTauriEvent<boolean>("dock-visibility", setVisible);
 
+  const windows = useMemo(
+    () => (settings.dockOwnWindows && monitor !== null ? allWindows.filter((w) => w.monitor === monitor) : allWindows),
+    [allWindows, monitor, settings.dockOwnWindows],
+  );
   const items = useItems(windows, pinned);
   const firstUnpinned = items.findIndex((i) => !i.pinned);
 
@@ -162,9 +184,78 @@ export function Dock() {
           {extras.map((x) => (
             <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
           ))}
+          {settings.dockStatus && <motion.span layout key="sep-status" className="separator" />}
+          {settings.dockStatus && <StatusArea key="status" clock24={settings.clock24} />}
         </AnimatePresence>
       </motion.div>
     </div>
+  );
+}
+
+/**
+ * Zona de estado propia (sustituye a la de la barra nativa): Wi-Fi, volumen y
+ * batería abren la Configuración rápida de Windows; el reloj, el panel de
+ * notificaciones y calendario.
+ */
+function StatusArea({ clock24 }: { clock24: boolean }) {
+  const [stats, setStats] = useState<SystemStats | null>(null);
+  const [radios, setRadios] = useState<Radios | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    invoke<SystemStats | null>("system_stats").then((s) => s && setStats(s)).catch(() => {});
+    const loadRadios = () => invoke<Radios>("get_radios").then(setRadios).catch(() => {});
+    loadRadios();
+    const r = window.setInterval(loadRadios, 15_000);
+    const c = window.setInterval(() => setNow(new Date()), 1000);
+    return () => {
+      window.clearInterval(r);
+      window.clearInterval(c);
+    };
+  }, []);
+  useTauriEvent<SystemStats>("system-stats", setStats);
+
+  const open = (kind: "quick" | "notifications") => invoke("open_shell_flyout", { kind }).catch(() => {});
+  const vol = stats?.volume;
+  const battery = stats?.battery;
+  const waves = !vol || vol.muted ? 0 : vol.level > 0.66 ? 3 : vol.level > 0.33 ? 2 : vol.level > 0 ? 1 : 0;
+
+  return (
+    <motion.div layout className="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <button className="status-group" title="Configuración rápida" onClick={() => open("quick")}>
+        {radios?.wifi != null && (
+          <svg viewBox="0 0 24 24" className={radios.wifi ? "" : "off"} aria-label={radios.wifi ? "Wi-Fi activado" : "Wi-Fi desactivado"}>
+            <path d="M12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 13a7 7 0 0 1 5 2.1l-1.4 1.4a5 5 0 0 0-7.2 0L7 15.1A7 7 0 0 1 12 13zm0-5a12 12 0 0 1 8.5 3.5l-1.4 1.4a10 10 0 0 0-14.2 0L3.5 11.5A12 12 0 0 1 12 8z" />
+          </svg>
+        )}
+        <svg viewBox="0 0 24 24" aria-label={vol ? `Volumen ${Math.round(vol.level * 100)}%` : "Volumen"}>
+          <path d="M4 9h4l5-4v14l-5-4H4z" />
+          {vol?.muted && <path d="M16 9l5 5m0-5-5 5" className="stroke" />}
+          {[1, 2, 3].map((n) => (
+            <path
+              key={n}
+              className="stroke"
+              d={n === 1 ? "M15.5 10a3 3 0 0 1 0 4" : n === 2 ? "M17.5 8a6 6 0 0 1 0 8" : "M19.5 6a9 9 0 0 1 0 12"}
+              opacity={waves >= n ? 1 : 0.2}
+            />
+          ))}
+        </svg>
+        {battery && (
+          <span className={`status-battery ${battery.percent <= 20 && !battery.charging ? "low" : ""}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="7" width="18" height="10" rx="3" className="stroke" />
+              <rect x="4" y="9" width={Math.max(1.5, (battery.percent / 100) * 14)} height="6" rx="1.6" className="level" />
+              {battery.charging && <path d="M12.5 8.5 9 12.6h2.6l-1 3.2 3.6-4.2h-2.6z" className="bolt" />}
+            </svg>
+            {battery.percent}%
+          </span>
+        )}
+      </button>
+      <button className="status-clock" title="Notificaciones y calendario" onClick={() => open("notifications")}>
+        <span className="clock-time">{now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !clock24 })}</span>
+        <span className="clock-date">{now.toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
+      </button>
+    </motion.div>
   );
 }
 
@@ -270,6 +361,7 @@ function DockItem({
       const rect = ref.current?.getBoundingClientRect();
       if (!rect) return;
       invoke("show_previews", {
+        dock: DOCK_LABEL,
         hwnds: item.windows.map((w) => w.hwnd),
         anchorX: rect.left,
         anchorW: rect.width,

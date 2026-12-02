@@ -10,6 +10,8 @@ use std::sync::{Mutex, OnceLock};
 use std::thread;
 
 use tauri::{AppHandle, Emitter};
+
+use crate::audio;
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
@@ -21,23 +23,46 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
-static EVENTS: OnceLock<Mutex<Sender<u32>>> = OnceLock::new();
+static VOLUME_KEYS: AtomicBool = AtomicBool::new(false);
+static EVENTS: OnceLock<Mutex<Sender<Key>>> = OnceLock::new();
 
 /// Tecla sin asignar: se envía para que soltar Win no abra el menú Inicio.
 const VK_UNASSIGNED: u16 = 0xE8;
+const VK_VOLUME_MUTE: u32 = 0xAD;
+const VK_VOLUME_DOWN: u32 = 0xAE;
+const VK_VOLUME_UP: u32 = 0xAF;
 
+enum Key {
+    DockApp(u32),
+    Volume(u32),
+}
+
+/// Win + 1…9 para el dock.
 pub fn set_enabled(on: bool) {
     ENABLED.store(on, Ordering::SeqCst);
 }
 
+/// Teclas de volumen manejadas por la app (así Windows no muestra su indicador).
+pub fn set_volume_keys(on: bool) {
+    VOLUME_KEYS.store(on, Ordering::SeqCst);
+}
+
 pub fn start(app: AppHandle) {
-    let (tx, rx) = channel::<u32>();
+    let (tx, rx) = channel::<Key>();
     let _ = EVENTS.set(Mutex::new(tx));
 
     thread::spawn(move || {
-        for n in rx {
-            mask_start_menu();
-            let _ = app.emit_to("dock", "dock-hotkey", n);
+        audio::ensure_com();
+        for key in rx {
+            match key {
+                Key::DockApp(n) => {
+                    mask_start_menu();
+                    let _ = app.emit_to("dock", "dock-hotkey", n);
+                }
+                Key::Volume(VK_VOLUME_MUTE) => audio::toggle_mute(),
+                Key::Volume(VK_VOLUME_DOWN) => audio::step(-0.02),
+                Key::Volume(_) => audio::step(0.02),
+            }
         }
     });
 
@@ -58,19 +83,36 @@ fn key_down(vk: VIRTUAL_KEY) -> bool {
     unsafe { (GetAsyncKeyState(vk.0 as i32) as u16) & 0x8000 != 0 }
 }
 
+fn send(key: Key) {
+    if let Some(tx) = EVENTS.get().and_then(|m| m.lock().ok()) {
+        let _ = tx.send(key);
+    }
+}
+
 unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code == HC_ACTION as i32 && ENABLED.load(Ordering::Relaxed) {
+    if code == HC_ACTION as i32 {
         let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
         let injected = kb.flags.0 & LLKHF_INJECTED.0 != 0;
-        let digit = (0x31..=0x39).contains(&kb.vkCode);
-        if !injected && digit && (key_down(VK_LWIN) || key_down(VK_RWIN)) {
-            let msg = wparam.0 as u32;
-            if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
-                if let Some(tx) = EVENTS.get().and_then(|m| m.lock().ok()) {
-                    let _ = tx.send(kb.vkCode - 0x30);
+        let msg = wparam.0 as u32;
+        let pressed = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+
+        if !injected && ENABLED.load(Ordering::Relaxed) {
+            let digit = (0x31..=0x39).contains(&kb.vkCode);
+            if digit && (key_down(VK_LWIN) || key_down(VK_RWIN)) {
+                if pressed {
+                    send(Key::DockApp(kb.vkCode - 0x30));
                 }
+                return LRESULT(1); // nos quedamos con la tecla
             }
-            return LRESULT(1); // nos quedamos con la tecla
+        }
+
+        let volume_key = matches!(kb.vkCode, VK_VOLUME_MUTE | VK_VOLUME_DOWN | VK_VOLUME_UP);
+        if !injected && volume_key && VOLUME_KEYS.load(Ordering::Relaxed) {
+            // Mantener pulsada la tecla repite KEYDOWN: el volumen sigue cambiando.
+            if pressed {
+                send(Key::Volume(kb.vkCode));
+            }
+            return LRESULT(1);
         }
     }
     CallNextHookEx(None, code, wparam, lparam)

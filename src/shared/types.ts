@@ -56,4 +56,6 @@ export interface WindowInfo {
   icon: string | null;
   active: boolean;
   minimized: boolean;
+  /** Monitor en el que está la ventana. */
+  monitor: number;
 }

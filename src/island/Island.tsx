@@ -9,7 +9,7 @@ import { useActivities } from "./useActivities";
 import { MediaCard, MediaCompact, useMedia } from "./Media";
 import { formatClock, usePomodoro, type Pomodoro } from "./usePomodoro";
 import { useSystem } from "./useSystem";
-import { useAudioLevels, useShelf, useVolumeHud, useWeather, weatherInfo, type VolumeHud } from "./useIslandData";
+import { useAudioLevels, useShelf, useHud, useWeather, weatherInfo, type Hud } from "./useIslandData";
 import { CalendarPanel } from "./panels/CalendarPanel";
 import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
@@ -93,7 +93,7 @@ export function Island() {
   const system = useSystem();
   const pomodoro = usePomodoro();
   const levels = useAudioLevels();
-  const volumeHud = useVolumeHud();
+  const hud = useHud();
   const weather = useWeather(settings);
   const shelf = useShelf();
   const hover = useHover();
@@ -117,7 +117,7 @@ export function Island() {
   const mode: Mode =
     hover || shelf.dragging
       ? "expanded"
-      : volumeHud
+      : hud
         ? "hud"
         : urgent
           ? "active"
@@ -133,7 +133,7 @@ export function Island() {
     const actionRows = (list: Activity[]) => list.reduce((n, a) => n + (a.actions?.length ? 34 : 0), 0);
     let content: number;
     if (tab === "calendar") content = 206;
-    else if (tab === "control") content = 154;
+    else if (tab === "control") content = 206; // volumen + brillo + mosaicos + medidores
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
     else if (media) {
@@ -192,18 +192,18 @@ export function Island() {
             </motion.div>
           )}
 
-          {mode === "hud" && volumeHud && (
-            <motion.div key="hud" className="row hud" {...fade}>
-              <VolumeGlyph hud={volumeHud} />
+          {mode === "hud" && hud && (
+            <motion.div key={`hud-${hud.kind}`} className={`row hud ${hud.kind}`} {...fade}>
+              <HudGlyph hud={hud} />
               <div className="hud-track">
                 <motion.div
                   className="hud-fill"
                   initial={false}
-                  animate={{ width: `${volumeHud.muted ? 0 : volumeHud.level * 100}%` }}
+                  animate={{ width: `${hud.muted ? 0 : hud.level * 100}%` }}
                   transition={{ type: "spring", stiffness: 600, damping: 40 }}
                 />
               </div>
-              <span className="hud-value">{volumeHud.muted ? "—" : Math.round(volumeHud.level * 100)}</span>
+              <span className="hud-value">{hud.muted ? "—" : Math.round(hud.level * 100)}</span>
             </motion.div>
           )}
 
@@ -268,7 +268,32 @@ export function Island() {
   );
 }
 
-function VolumeGlyph({ hud }: { hud: VolumeHud }) {
+function HudGlyph({ hud }: { hud: Hud }) {
+  if (hud.kind === "brightness") {
+    // Sol cuyos rayos crecen con el brillo.
+    const ray = 1.5 + hud.level * 2.5;
+    return (
+      <svg className="hud-icon sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" fill="currentColor" />
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i * Math.PI) / 4;
+          const [c, s] = [Math.cos(a), Math.sin(a)];
+          return (
+            <line
+              key={i}
+              x1={12 + c * 6.5}
+              y1={12 + s * 6.5}
+              x2={12 + c * (6.5 + ray)}
+              y2={12 + s * (6.5 + ray)}
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </svg>
+    );
+  }
   const waves = hud.muted ? 0 : hud.level > 0.66 ? 3 : hud.level > 0.33 ? 2 : hud.level > 0 ? 1 : 0;
   return (
     <svg className="hud-icon" viewBox="0 0 24 24" aria-hidden="true">

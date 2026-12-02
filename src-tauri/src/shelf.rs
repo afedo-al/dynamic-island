@@ -6,10 +6,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 
+use std::ffi::c_void;
+
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use windows::core::{w, PCWSTR};
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::System::Com::{IBindCtx, IDataObject};
+use windows::Win32::System::Ole::{IDropSource, DROPEFFECT_COPY, DROPEFFECT_LINK};
+use windows::Win32::UI::Shell::{
+    BHID_DataObject, IShellItem, SHCreateItemFromParsingName, SHDoDragDrop, ShellExecuteW,
+};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 use crate::{settings, win};
@@ -133,6 +140,36 @@ pub fn open_shelf_item(path: String) -> Result<(), String> {
     } else {
         Err("no se pudo abrir".into())
     }
+}
+
+/// Empieza a arrastrar un archivo desde el Island hacia otra app (Explorer,
+/// el correo, un chat…). Usa el arrastre nativo de Windows: el objeto de datos
+/// lo crea el propio Shell a partir de la ruta.
+#[tauri::command]
+pub fn drag_shelf_item(app: AppHandle, path: String) -> Result<(), String> {
+    if !contains(&path) {
+        return Err("ese archivo no está en la lista".into());
+    }
+    let island = app.get_webview_window("island").ok_or("sin ventana island")?;
+    let hwnd = HWND(island.hwnd().map_err(|e| e.to_string())?.0 as *mut c_void);
+    let hwnd_raw = hwnd.0 as isize;
+    // El arrastre OLE tiene que hacerse en el hilo de la interfaz.
+    app.run_on_main_thread(move || unsafe {
+        let wide: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
+        let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(wide.as_ptr()), None::<&IBindCtx>) else {
+            return;
+        };
+        let Ok(data) = item.BindToHandler::<_, IDataObject>(None::<&IBindCtx>, &BHID_DataObject) else {
+            return;
+        };
+        let _ = SHDoDragDrop(
+            Some(HWND(hwnd_raw as *mut c_void)),
+            &data,
+            None::<&IDropSource>,
+            DROPEFFECT_COPY | DROPEFFECT_LINK,
+        );
+    })
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

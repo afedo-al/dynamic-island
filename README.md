@@ -13,13 +13,13 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 
 - **En reposo**: hora, batería y clima.
 - **Música**: carátula, título y un **visualizador que reacciona al audio real** del sistema (captura WASAPI + FFT), con un brillo del color de la carátula.
-- **Volumen**: al subir o bajar el volumen, el Island se convierte en una barra con el nivel.
+- **Volumen y brillo**: al cambiarlos, el Island se convierte en una barra con el nivel. Las teclas de volumen las maneja la app, así que **no aparece el indicador de Windows** (se puede desactivar en Ajustes).
 - **Actividades**: descargas, builds, el Pomodoro… con su progreso y **botones de acción**.
 - **Al pasar el mouse** se expande con cuatro pestañas:
   - **Ahora**: reproductor (anterior, play/pausa, siguiente, progreso) y actividades.
   - **Agenda**: calendario del mes y temporizador **Pomodoro** de 25/5 min.
-  - **Archivos**: **arrastra archivos al Island** para tenerlos a mano. Clic para abrir, clic derecho para mostrarlos en su carpeta.
-  - **Control**: volumen, silencio, Wi-Fi, Bluetooth, batería, CPU y RAM.
+  - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos de vuelta** a cualquier app (Explorer, correo, chats). Clic para abrir, clic derecho para mostrarlos en su carpeta.
+  - **Control**: volumen, silencio, **brillo** (pantalla del portátil por WMI y monitores externos por DDC/CI), Wi-Fi, Bluetooth, batería, CPU y RAM.
 
 ### Dock
 - Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
@@ -27,6 +27,8 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 - **Vista previa en vivo** de las ventanas al dejar el cursor sobre un icono (miniaturas DWM).
 - **Accesos rápidos**: Descargas, Documentos y Papelera. El icono de la papelera cambia si tiene algo.
 - **Win + 1…9** abre la app N del dock.
+- **Un dock en cada monitor**, cada uno con las ventanas de su pantalla. Se recolocan solos al conectar o desconectar monitores.
+- **Zona de estado** propia: Wi-Fi, volumen y batería abren la Configuración rápida de Windows; el reloj abre las notificaciones y el calendario.
 - Dos modos: **fijo** (reserva su espacio, como la barra nativa) o **auto-ocultar** (aparece al llevar el cursor al borde inferior).
 - Magnificación al pasar el cursor y un rebote al abrir una app.
 - Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
@@ -36,8 +38,8 @@ Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldor
 Se abren desde el engranaje del Island o desde el icono de la bandeja (*Ajustes…*):
 
 - **General**: tema oscuro, claro o automático, color de acento y reloj de 24 h.
-- **Island**: visualizador, brillo ambiental, indicador de volumen, ciudad y unidad del clima, y recordar archivos.
-- **Dock**: ocultar la barra de Windows, modo, atajos Win+número, vista previa y accesos rápidos.
+- **Island**: visualizador, brillo ambiental, indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, y recordar archivos.
+- **Dock**: ocultar la barra de Windows, modo, atajos Win+número, varios monitores, vista previa, accesos rápidos y zona de estado.
 
 Se guardan en `%APPDATA%\dynamic-island\settings.json` y se aplican al momento.
 
@@ -116,7 +118,8 @@ src-tauri/src/
   taskbar.rs         ocultar/restaurar la barra nativa (con marcador anti-crash)
   media.rs           música del sistema (SMTC) y sus controles
   visualizer.rs      captura de audio (WASAPI loopback) + FFT
-  audio.rs           volumen y aviso de cambios
+  audio.rs           volumen, teclas de volumen y aviso de cambios
+  brightness.rs      brillo (WMI + DDC/CI) y aviso de cambios
   system.rs          batería, CPU y RAM
   radios.rs          Wi-Fi y Bluetooth
   previews.rs        miniaturas en vivo (DWM)
@@ -129,9 +132,8 @@ src-tauri/src/
   events_server.rs   API local en el puerto 47800
 ```
 
-## Pendiente
+## Limitaciones conocidas
 
-- Control de **brillo** de pantalla.
-- Ocultar el indicador de volumen nativo de Windows. Hoy se ven los dos.
-- Arrastrar archivos **desde** el Island hacia otras apps. Hoy solo se pueden soltar en él.
-- Dock en cada monitor y bandeja del sistema propia.
+- **Iconos de bandeja de otras apps** (los que están junto al reloj): Windows no ofrece una forma pública de leerlos, así que la zona de estado del dock no los muestra.
+- El **brillo de monitores externos** depende de que el monitor tenga DDC/CI activado (suele estar en su menú).
+- Las **teclas de brillo (Fn)** las gestiona el propio portátil: el Island muestra el cambio, pero el indicador de brillo de Windows puede seguir apareciendo.

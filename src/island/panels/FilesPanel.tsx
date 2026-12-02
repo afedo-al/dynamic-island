@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import type { ShelfItem } from "../useIslandData";
@@ -6,6 +7,8 @@ const spring = { type: "spring", stiffness: 420, damping: 32 } as const;
 
 /** Archivos soltados en el Island, para abrirlos o encontrarlos rápido. */
 export function FilesPanel({ items, dragging }: { items: ShelfItem[]; dragging: boolean }) {
+  const drag = useRef<{ x: number; y: number; started: boolean } | null>(null);
+
   if (dragging || items.length === 0) {
     return (
       <div className={`dropzone ${dragging ? "active" : ""}`}>
@@ -32,8 +35,23 @@ export function FilesPanel({ items, dragging }: { items: ShelfItem[]; dragging: 
             >
               <button
                 className="file"
-                title={`${f.path}\nClic: abrir · Clic derecho: mostrar en carpeta`}
-                onClick={() => invoke("open_shelf_item", { path: f.path }).catch(() => {})}
+                title={`${f.path}\nClic: abrir · Arrastrar: llevar a otra app · Clic derecho: mostrar en carpeta`}
+                onPointerDown={(e) => {
+                  drag.current = { x: e.clientX, y: e.clientY, started: false };
+                }}
+                onPointerMove={(e) => {
+                  // Al mover con el botón pulsado, Windows toma el control del arrastre.
+                  const d = drag.current;
+                  if (!d || d.started || e.buttons !== 1) return;
+                  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
+                    d.started = true;
+                    invoke("drag_shelf_item", { path: f.path }).catch(() => {});
+                  }
+                }}
+                onClick={() => {
+                  if (drag.current?.started) return;
+                  invoke("open_shelf_item", { path: f.path }).catch(() => {});
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   invoke("reveal_shelf_item", { path: f.path }).catch(() => {});

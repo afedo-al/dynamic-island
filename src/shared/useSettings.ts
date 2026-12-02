@@ -20,6 +20,11 @@ export interface Settings {
   dockPreviews: boolean;
   dockExtras: boolean;
   winHotkeys: boolean;
+  brightnessHud: boolean;
+  customVolumeKeys: boolean;
+  dockAllMonitors: boolean;
+  dockOwnWindows: boolean;
+  dockStatus: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +44,11 @@ export const DEFAULT_SETTINGS: Settings = {
   dockPreviews: true,
   dockExtras: true,
   winHotkeys: true,
+  brightnessHud: true,
+  customVolumeKeys: true,
+  dockAllMonitors: true,
+  dockOwnWindows: true,
+  dockStatus: true,
 };
 
 function systemPrefersLight() {

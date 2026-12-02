@@ -59,7 +59,7 @@ pub fn start(app: AppHandle) {
             if DIRTY.swap(false, Ordering::AcqRel) {
                 let now = win::enumerate();
                 if now != last {
-                    let _ = app.emit_to("dock", "windows-changed", &now);
+                    let _ = app.emit_filter("windows-changed", &now, crate::is_dock);
                     last = now;
                 }
             }

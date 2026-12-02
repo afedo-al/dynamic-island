@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Radios, SystemStats } from "../../shared/types";
+import { useTauriEvent } from "../../shared/useTauriEvent";
 
 const spring = { type: "spring", stiffness: 500, damping: 36 } as const;
 
@@ -28,6 +29,7 @@ export function ControlPanel({ stats }: { stats: SystemStats | null }) {
   return (
     <div className="control-panel">
       <VolumeSlider volume={stats?.volume ?? null} />
+      <BrightnessSlider />
 
       <div className="tiles">
         <Tile
@@ -152,6 +154,70 @@ function VolumeSlider({ volume }: { volume: SystemStats["volume"] }) {
         <motion.div className="volume-fill" animate={{ width: `${level * 100}%` }} transition={spring} />
       </div>
       <span className="volume-value">{Math.round(level * 100)}</span>
+    </div>
+  );
+}
+
+/** Brillo de pantalla (integrada por WMI, externas por DDC/CI). Se oculta si no hay control. */
+function BrightnessSlider() {
+  const [level, setLevel] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const lastSent = useRef(0);
+
+  useEffect(() => {
+    const load = () => {
+      if (!dragging.current) invoke<number | null>("get_brightness").then(setLevel).catch(() => {});
+    };
+    load();
+    const t = window.setInterval(load, 1500);
+    return () => window.clearInterval(t);
+  }, []);
+  useTauriEvent<number>("brightness-change", (b) => !dragging.current && setLevel(b));
+
+  if (level === null) return null;
+
+  const update = (e: PointerEvent, final = false) => {
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return;
+    const v = Math.round(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * 100);
+    setLevel(v);
+    if (final || Date.now() - lastSent.current > 60) {
+      lastSent.current = Date.now();
+      invoke("set_brightness", { level: v }).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="volume brightness">
+      <span className="volume-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      </span>
+      <div
+        ref={ref}
+        className="volume-track"
+        role="slider"
+        aria-label="Brillo"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={level}
+        onPointerDown={(e) => {
+          dragging.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          update(e);
+        }}
+        onPointerMove={(e) => e.buttons === 1 && update(e)}
+        onPointerUp={(e) => {
+          update(e, true);
+          window.setTimeout(() => (dragging.current = false), 1200);
+        }}
+      >
+        <motion.div className="volume-fill" animate={{ width: `${level}%` }} transition={spring} />
+      </div>
+      <span className="volume-value">{level}</span>
     </div>
   );
 }

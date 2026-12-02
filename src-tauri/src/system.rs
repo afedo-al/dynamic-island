@@ -101,7 +101,7 @@ pub fn start(app: AppHandle) {
             };
             if let Ok(mut current) = CURRENT.lock() {
                 if current.as_ref() != Some(&stats) {
-                    let _ = app.emit_to("island", "system-stats", &stats);
+                    let _ = app.emit_filter("system-stats", &stats, |t| crate::is_dock(t) || crate::is_label(t, "island"));
                     *current = Some(stats);
                 }
             }

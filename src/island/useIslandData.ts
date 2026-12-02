@@ -11,20 +11,24 @@ export function useAudioLevels(): number[] | null {
   return levels;
 }
 
-export interface VolumeHud {
+export interface Hud {
+  kind: "volume" | "brightness";
+  /** 0..1 */
   level: number;
   muted: boolean;
 }
 
-/** Al cambiar el volumen, el Island lo muestra ~1.6 s. */
-export function useVolumeHud(): VolumeHud | null {
-  const [hud, setHud] = useState<VolumeHud | null>(null);
+/** Al cambiar el volumen o el brillo, el Island lo muestra ~1.6 s. */
+export function useHud(): Hud | null {
+  const [hud, setHud] = useState<Hud | null>(null);
   const timer = useRef<number>(undefined);
-  useTauriEvent<VolumeHud>("volume-change", (v) => {
-    setHud(v);
+  const show = (h: Hud) => {
+    setHud(h);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setHud(null), 1600);
-  });
+  };
+  useTauriEvent<{ level: number; muted: boolean }>("volume-change", (v) => show({ kind: "volume", ...v }));
+  useTauriEvent<number>("brightness-change", (b) => show({ kind: "brightness", level: b / 100, muted: false }));
   return hud;
 }
 
