@@ -1,107 +1,148 @@
 # Dynamic Island para Windows
 
-Un Island en la parte superior de la pantalla que se adapta a **cualquier app**, más un dock que reemplaza la barra de tareas de Windows.
+Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
 
-Hecho con **Tauri v2**: backend en Rust (APIs de Windows) y frontend en React + TypeScript, con animaciones de resorte de `motion`.
+Hecho con **Tauri v2**: backend en Rust (APIs nativas de Windows) e interfaz en React + TypeScript, con animaciones de resorte de [`motion`](https://motion.dev).
 
-> Las ideas de algunas funciones se inspiran en otros proyectos de escritorio (como Bloom), pero todo el código, los textos, los iconos y el diseño de este repositorio son propios.
+> Proyecto independiente. No está afiliado a Apple, Microsoft, Spotify ni a ningún otro de los servicios o apps que se mencionan. Algunas funciones se inspiran en ideas de otros proyectos de escritorio (como Bloom), pero el código, los textos, los iconos y el diseño de este repositorio son propios.
 
-## Qué hace
+<!-- Añadir aquí capturas o un GIF del Island y del dock antes de publicar. -->
+
+---
+
+## Índice
+
+- [Características](#características)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+- [Cómo se usa](#cómo-se-usa)
+- [Personalización](#personalización)
+- [API local: el Island para cualquier app](#api-local-el-island-para-cualquier-app)
+- [Privacidad](#privacidad)
+- [Si te quedas sin barra de tareas](#si-te-quedas-sin-barra-de-tareas)
+- [Desarrollo](#desarrollo)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+
+---
+
+## Características
 
 ### Island
-Una píldora que cambia de forma con animaciones de resorte. Fuera de la píldora, los clics pasan a la ventana de abajo.
 
-- **En reposo**: hora, batería y clima.
-- **Música**: carátula, título y un **visualizador que reacciona al audio real** del sistema (captura WASAPI + FFT), con un brillo del color de la carátula.
-- **Letra sincronizada**: la línea que suena aparece en la píldora y, al expandir, una vista tipo karaoke donde la línea actual se va llenando de color. Las letras vienen de [LRCLIB](https://lrclib.net), una base abierta y gratuita. Solo se envían el título, el artista, el álbum y la duración; se puede desactivar en Ajustes.
-- **Volumen y brillo**: al cambiarlos, el Island se convierte en una barra con el nivel. Las teclas de volumen las maneja la app, así que **no aparece el indicador de Windows** (se puede desactivar en Ajustes).
-- **Actividades**: descargas, builds, el Pomodoro… con su progreso y **botones de acción**.
-- **Al pasar el mouse** se expande con cuatro pestañas:
-  - **Ahora**: reproductor (anterior, play/pausa, siguiente, progreso) y actividades.
-  - **Agenda**: calendario del mes y temporizador **Pomodoro** de 25/5 min.
-  - **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos de vuelta** a cualquier app (Explorer, correo, chats). Clic para abrir, clic derecho para mostrarlos en su carpeta.
-  - **Control**: volumen, silencio, **brillo** (pantalla del portátil por WMI y monitores externos por DDC/CI), Wi-Fi, Bluetooth, batería, CPU y RAM.
+La píldora cambia de forma según lo más importante en cada momento:
 
-### Animaciones
-- **Island**:
-  - Reloj con dígitos que ruedan.
-  - Al cambiar de canción, la carátula gira como una tarjeta y el título entra deslizándose.
-  - Barra de progreso en forma de onda que se mueve mientras suena la música.
-  - Rebote y destello al llegar una actividad.
-  - **Satélite**: una burbuja que se separa del Island cuando hay dos cosas a la vez (por ejemplo, una descarga mientras suena música, o la carátula girando mientras hay una actividad).
-  - Animación al conectar el cargador.
-  - Confeti al terminar un Pomodoro.
-  - Paneles que entran en cascada.
-- **Dock**:
-  - Entrada en cascada al arrancar y un reflejo que lo recorre.
-  - Brillo bajo la app activa que se desliza de un icono a otro.
-  - Botón de Inicio animado.
+| Estado | Qué muestra |
+|---|---|
+| **Reposo** | Hora (con dígitos que ruedan), batería y clima |
+| **Música** | Carátula, título o **la línea de la letra que suena**, y un **visualizador que reacciona al audio real** |
+| **Actividad** | Descargas, builds, Pomodoro… con su progreso y botones de acción |
+| **Volumen / brillo** | Una barra con el nivel al cambiarlos (sustituye al indicador de Windows) |
+| **Cargador** | Una batería que se llena al conectarlo |
+| **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
+
+Al **pasar el cursor** se expande con cuatro pestañas:
+
+- **Ahora**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** y actividades.
+- **Agenda**: calendario del mes y temporizador **Pomodoro** (25/5 min) con confeti al terminar.
+- **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
+- **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
+
+Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba.
 
 ### Dock
-- Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
-- **Apps ancladas** que se abren aunque estén cerradas.
-- **Vista previa en vivo** de las ventanas al dejar el cursor sobre un icono (miniaturas DWM).
-- **Accesos rápidos**: Descargas, Documentos y Papelera. El icono de la papelera cambia si tiene algo.
+
+- Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos (también los de apps de la Microsoft Store).
+- **Apps ancladas**, que se abren aunque estén cerradas.
+- **Vista previa en vivo** de las ventanas al dejar el cursor sobre un icono.
+- **Un dock en cada monitor**, con las ventanas de esa pantalla.
+- **Zona de estado**: Wi-Fi, volumen, batería y reloj (abren los paneles de Windows).
+- **Accesos rápidos**: Descargas, Documentos y Papelera.
 - **Win + 1…9** abre la app N del dock.
-- **Un dock en cada monitor**, cada uno con las ventanas de su pantalla. Se recolocan solos al conectar o desconectar monitores.
-- **Zona de estado** propia: Wi-Fi, volumen y batería abren la Configuración rápida de Windows; el reloj abre las notificaciones y el calendario.
-- Dos modos: **fijo** (reserva su espacio, como la barra nativa) o **auto-ocultar** (aparece al llevar el cursor al borde inferior).
-- Magnificación al pasar el cursor y un rebote al abrir una app.
+- Modo **fijo** (reserva su espacio, como la barra de Windows) o **auto-ocultar**.
+- Magnificación al pasar el cursor, brillo que se desliza bajo la app activa y entrada en cascada.
 - Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
-- **Reemplaza la barra de tareas de Windows**, con su propio botón de Inicio.
 
-### Ajustes
-Se abren desde el engranaje del Island o desde el icono de la bandeja (*Ajustes…*):
+### Personalización
 
-- **General**: tema oscuro, claro o automático, color de acento, **estilo del Island** (Clásico, Vidrio, Neón, Aurora, Holo), **estilo del Dock** (Vidrio, Sólido, Minimal, Neón, Holo), animaciones completas o reducidas, y reloj de 24 h.
-- **Island**: visualizador, brillo ambiental, indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, y recordar archivos.
-- **Dock**: ocultar la barra de Windows, modo, atajos Win+número, varios monitores, vista previa, accesos rápidos y zona de estado.
+- **Tema**: oscuro, claro o automático (sigue a Windows), y color de acento.
+- **10 estilos de Island**: Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla y Terminal.
+- **3 formas de Island**: Píldora flotante, Muesca (pegada arriba, como en un portátil) y Suave.
+- **5 estilos de dock**: Vidrio, Sólido, Minimal, Neón y Holo.
+- **Animaciones** completas o reducidas.
+- Cada módulo se puede activar o desactivar por separado.
 
-Se guardan en `%APPDATA%\dynamic-island\settings.json` y se aplican al momento.
-
-### Si te quedas sin barra de tareas
-
-La app restaura la barra nativa al salir desde la bandeja, si hace *panic* y, si se cerró de golpe, la próxima vez que se abre. Cuando la app se mata sin aviso (por ejemplo, al detener `npm run tauri dev`), ejecuta:
-
-```powershell
-.\scripts\restaurar-barra.ps1
-```
+---
 
 ## Requisitos
 
-- Node.js
-- [Rust](https://rustup.rs)
-- Visual Studio Build Tools con "Desarrollo para el escritorio con C++"
-- WebView2 (ya viene con Windows 11)
+- **Windows 11** (probado). Windows 10 debería funcionar, pero no se ha probado.
+- WebView2: ya viene con Windows 11.
 
-## Ejecutar
+---
+
+## Instalación
+
+> Todavía no hay versiones publicadas. Por ahora hay que compilarla (ver [Desarrollo](#desarrollo)).
+
+Cuando haya versiones, se descargará el instalador `.exe` desde la sección **Releases** de GitHub.
+
+---
+
+## Cómo se usa
+
+| Acción | Cómo |
+|---|---|
+| Abrir el Island | Pasar el cursor por encima |
+| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `dynamic-island.exe --settings` |
+| Ver la letra | Island abierto → botón de letra junto a la canción |
+| Guardar un archivo en el Island | Arrastrarlo sobre la píldora |
+| Abrir la app N del dock | `Win` + `1`…`9` |
+| Cerrar una ventana desde el dock | Clic central sobre su icono |
+| Salir | Icono de la bandeja → *Salir* (restaura la barra de Windows) |
+
+---
+
+## Personalización
+
+Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `%APPDATA%\dynamic-island\settings.json`.
+
+| Sección | Opciones |
+|---|---|
+| **General** | Tema, color de acento, estilo y forma del Island, estilo del dock, animaciones, reloj de 24 h |
+| **Island** | Visualizador, brillo ambiental, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, ciudad y unidad del clima, recordar archivos |
+| **Dock** | Ocultar la barra de Windows, modo fijo o auto-ocultar, atajos Win+número, varios monitores, vista previa, accesos rápidos, zona de estado |
+
+---
+
+## API local: el Island para cualquier app
+
+Cualquier programa o script puede mostrar cosas en el Island con una petición HTTP a `127.0.0.1:47800`. Solo escucha en tu equipo y rechaza peticiones hechas desde páginas web.
 
 ```powershell
-npm install
-npm run tauri dev
-```
-
-## Mandar eventos al Island
-
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity `
-  -ContentType "application/json" `
+# Mostrar o actualizar una actividad
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity -ContentType "application/json" `
   -Body '{"id":"build","title":"Compilando proyecto","progress":0.4,"icon":"⚙","priority":5,"ttl":60}'
 
+# Quitarla
 Invoke-RestMethod -Method Delete -Uri http://127.0.0.1:47800/activity/build
+```
+
+```bash
+curl -X POST http://127.0.0.1:47800/activity -H "Content-Type: application/json" \
+  -d '{"id":"tests","title":"Tests en curso","progress":0.7,"accent":"#22c55e"}'
 ```
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `id` | texto | Obligatorio. Si se repite, actualiza la actividad existente. |
-| `title` | texto | Obligatorio, máx. 80 caracteres |
+| `id` | texto | **Obligatorio.** Si se repite, actualiza la actividad. Letras, números, `-` `_` `.` `:` |
+| `title` | texto | **Obligatorio.** Máx. 80 caracteres |
 | `subtitle` | texto | Opcional |
 | `source` | texto | Nombre de la app que la envía |
-| `icon` | texto | Emoji o 1-4 caracteres |
-| `progress` | 0–1 | Muestra un anillo o una barra de progreso |
-| `priority` | -100–100 | La más alta ocupa la píldora |
+| `icon` | texto | Emoji o 1–4 caracteres |
+| `progress` | 0–1 | Anillo o barra de progreso |
+| `priority` | -100–100 | La más alta ocupa la píldora; > 0 se impone a la música |
 | `ttl` | segundos | Se borra sola pasado ese tiempo |
-| `accent` | `#RRGGBB` | Color de acento |
+| `accent` | `#RRGGBB` | Color |
 | `actions` | lista | Hasta 3 botones `{"id":"…","label":"…"}` |
 
 ### Botones de acción
@@ -116,40 +157,113 @@ Invoke-RestMethod http://127.0.0.1:47800/activity/deploy/actions
 # → { "actions": ["ok"] }
 ```
 
+| Ruta | Qué hace |
+|---|---|
+| `POST /activity` | Crea o actualiza una actividad |
+| `DELETE /activity/<id>` | La quita |
+| `GET /activity/<id>/actions` | Botones pulsados desde la última consulta |
+| `GET /health` | Comprobar que la app está en marcha |
+
 Para ver una demo: `.\scripts\demo.ps1`.
 
-## Estructura
+---
+
+## Privacidad
+
+Todo funciona en tu equipo. Solo dos funciones se conectan a internet, y las dos se pueden desactivar:
+
+| Función | Servicio | Qué se envía |
+|---|---|---|
+| Clima | [Open-Meteo](https://open-meteo.com) | El nombre de la ciudad al buscarla y sus coordenadas |
+| Letra | [LRCLIB](https://lrclib.net) | Título, artista, álbum y duración de la canción |
+
+No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps ancladas, archivos guardados) están en `%APPDATA%\dynamic-island\`.
+
+---
+
+## Si te quedas sin barra de tareas
+
+La app oculta la barra de Windows mientras funciona y la restaura:
+
+- al salir desde el icono de la bandeja;
+- si la app falla (*panic*);
+- al volver a abrirla, si la vez anterior se cerró de golpe.
+
+Si aun así te quedas sin barra, ejecuta:
+
+```powershell
+.\scripts\restaurar-barra.ps1
+```
+
+---
+
+## Desarrollo
+
+### Requisitos
+
+- Node.js
+- [Rust](https://rustup.rs)
+- Visual Studio Build Tools con "Desarrollo para el escritorio con C++"
+
+### Comandos
+
+```powershell
+npm install              # dependencias
+npm run tauri dev        # modo desarrollo
+npm run tauri build      # instalador en src-tauri\target\release\bundle\nsis
+```
+
+> Detener `tauri dev` cierra la app de golpe: si la barra de Windows queda oculta, usa `.\scripts\restaurar-barra.ps1`.
+
+### Estructura
 
 ```
-src/island/        Island (React) y sus paneles
-src/dock/          Dock (React)
-src/preview/       Tarjetas de vista previa de ventanas
-src/settings/      Ventana de ajustes
-src/shared/        Tema, ajustes y utilidades compartidas
+src/
+  island/            Island: estados, paneles, música, letra, efectos
+  dock/              Dock
+  preview/           Tarjetas de vista previa de ventanas
+  settings/          Ventana de ajustes
+  shared/            Tema, ajustes y utilidades compartidas
 src-tauri/src/
-  main.rs            arranque, bandeja, limpieza al salir, aplicar ajustes
-  settings.rs        ajustes persistentes
-  island.rs          posición y detección de hover (clics pasan a través)
-  appbar.rs          dock fijo (AppBar) o auto-ocultar
-  taskbar.rs         ocultar/restaurar la barra nativa (con marcador anti-crash)
-  media.rs           música del sistema (SMTC) y sus controles
-  visualizer.rs      captura de audio (WASAPI loopback) + FFT
-  audio.rs           volumen, teclas de volumen y aviso de cambios
-  brightness.rs      brillo (WMI + DDC/CI) y aviso de cambios
-  system.rs          batería, CPU y RAM
+  main.rs            Arranque, bandeja, docks por monitor, limpieza al salir
+  settings.rs        Ajustes persistentes
+  island.rs          Posición del Island y detección del cursor
+  appbar.rs          Dock fijo (AppBar) o auto-ocultar, y vigilante de posición
+  taskbar.rs         Ocultar/restaurar la barra de Windows (con recuperación tras un crash)
+  media.rs           Música del sistema (SMTC) y controles
+  visualizer.rs      Captura de audio (WASAPI loopback) + FFT
+  audio.rs           Volumen y teclas de volumen
+  brightness.rs      Brillo (WMI y DDC/CI)
+  system.rs          Batería, CPU y RAM
   radios.rs          Wi-Fi y Bluetooth
-  previews.rs        miniaturas en vivo (DWM)
-  shelf.rs           lista de archivos del Island
+  previews.rs        Miniaturas de ventanas (DWM)
+  shelf.rs           Archivos del Island (soltar y arrastrar)
   extras.rs          Descargas, Documentos y Papelera
-  hotkeys.rs         Win + 1…9
-  pins.rs            apps ancladas y lanzarlas
-  win.rs             enumerar ventanas, iconos, activar/cerrar
-  window_watcher.rs  hooks de Windows → evento `windows-changed`
+  hotkeys.rs         Win + 1…9 y teclas de volumen
+  pins.rs            Apps ancladas
+  win.rs             Ventanas abiertas, iconos, activar/cerrar
+  window_watcher.rs  Cambios de ventanas (hooks de Windows)
   events_server.rs   API local en el puerto 47800
 ```
 
+### Cómo encaja todo
+
+- El **backend** (Rust) habla con Windows y emite eventos (`media-update`, `windows-changed`, `system-stats`, `audio-levels`…).
+- Cada ventana (Island, docks, previews, ajustes) es una página React que escucha esos eventos y llama a comandos del backend.
+- Los **ajustes** viven en el backend; al cambiar, se avisa a todas las ventanas con `settings-changed`.
+
+---
+
 ## Limitaciones conocidas
 
-- **Iconos de bandeja de otras apps** (los que están junto al reloj): Windows no ofrece una forma pública de leerlos, así que la zona de estado del dock no los muestra.
-- El **brillo de monitores externos** depende de que el monitor tenga DDC/CI activado (suele estar en su menú).
-- Las **teclas de brillo (Fn)** las gestiona el propio portátil: el Island muestra el cambio, pero el indicador de brillo de Windows puede seguir apareciendo.
+- **Iconos de la bandeja de otras apps** (junto al reloj): Windows no ofrece una forma pública de leerlos.
+- **Brillo de monitores externos**: necesita que el monitor tenga DDC/CI activado.
+- **Teclas de brillo (Fn)**: las gestiona el propio portátil; el aviso de brillo de Windows puede seguir apareciendo.
+- **Arrastrar desde el Island** funciona con archivos sueltos, de uno en uno.
+- Probado sobre todo en **una pantalla a 1920×1080 y 125 %** de escala; varios monitores y otras escalas, menos.
+
+---
+
+## Licencia
+
+Pendiente de elegir.

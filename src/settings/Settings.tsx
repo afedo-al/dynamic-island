@@ -95,8 +95,25 @@ function General({ s, update }: Props) {
             ["neon", "Neón", "Borde de color que gira"],
             ["aurora", "Aurora", "Luces que se mueven"],
             ["holo", "Holo", "Tornasol iridiscente"],
+            ["outline", "Contorno", "Transparente con borde"],
+            ["gradient", "Degradado", "Tu color de acento, en movimiento"],
+            ["sunset", "Atardecer", "Naranja, rosa y violeta"],
+            ["pearl", "Perla", "Blanco nacarado"],
+            ["terminal", "Terminal", "Verde de consola"],
           ]}
           kind="island"
+        />
+      </Group>
+      <Group title="Forma del Island">
+        <StylePicker
+          value={s.islandShape}
+          onChange={(islandShape) => update({ islandShape })}
+          options={[
+            ["pill", "Píldora", "Flotando bajo el borde"],
+            ["notch", "Muesca", "Pegada arriba, como un portátil"],
+            ["squircle", "Suave", "Esquinas menos redondas"],
+          ]}
+          kind="shape"
         />
       </Group>
       <Group title="Estilo del Dock">
@@ -141,7 +158,7 @@ function StylePicker<T extends string>({
   value: T;
   onChange: (v: T) => void;
   options: [T, string, string][];
-  kind: "island" | "dock";
+  kind: "island" | "dock" | "shape";
 }) {
   return (
     <div className="style-grid" role="radiogroup">
@@ -153,8 +170,16 @@ function StylePicker<T extends string>({
           className={`style-card ${value === id ? "on" : ""}`}
           onClick={() => onChange(id)}
         >
-          <span className={`mini ${kind}`} data-style={id}>
-            {kind === "island" ? (
+          <span className={`mini ${kind === "shape" ? "island shape" : kind}`} data-style={kind === "shape" ? undefined : id} data-shape={kind === "shape" ? id : undefined}>
+            {kind === "shape" ? (
+              <>
+                {id === "notch" && <span className="mini-edge" />}
+                <span className="mini-pill">
+                  <span className="mini-dot" />
+                  <span className="mini-line" />
+                </span>
+              </>
+            ) : kind === "island" ? (
               <span className={`mini-pill ${id === "neon" ? "neon-edge" : id === "holo" ? "holo-edge" : ""}`}>
                 {id === "aurora" && (
                   <span className="mini-aurora">

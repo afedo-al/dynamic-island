@@ -44,8 +44,10 @@ pub struct Settings {
     pub dock_own_windows: bool,
     /// Zona de estado (Wi-Fi, volumen, batería, reloj) al final del dock.
     pub dock_status: bool,
-    /// "classic" | "glass" | "neon" | "aurora" | "holo"
+    /// "classic" | "glass" | "neon" | "aurora" | "holo" | "outline" | "gradient" | "sunset" | "pearl" | "terminal"
     pub island_style: String,
+    /// "pill" (flotante) | "notch" (pegada arriba) | "squircle" (esquinas suaves)
+    pub island_shape: String,
     /// "glass" | "solid" | "minimal" | "neon" | "holo"
     pub dock_style: String,
     /// "full" | "reduced"
@@ -81,6 +83,7 @@ impl Default for Settings {
             dock_own_windows: true,
             dock_status: true,
             island_style: "classic".into(),
+            island_shape: "pill".into(),
             dock_style: "glass".into(),
             motion: "full".into(),
             lyrics: true,
@@ -110,11 +113,14 @@ impl Settings {
         if !["c", "f"].contains(&self.temp_unit.as_str()) {
             self.temp_unit = d.temp_unit;
         }
-        if !["classic", "glass", "neon", "aurora", "holo"].contains(&self.island_style.as_str()) {
+        if !["classic", "glass", "neon", "aurora", "holo", "outline", "gradient", "sunset", "pearl", "terminal"].contains(&self.island_style.as_str()) {
             self.island_style = d.island_style;
         }
         if !["glass", "solid", "minimal", "neon", "holo"].contains(&self.dock_style.as_str()) {
             self.dock_style = d.dock_style;
+        }
+        if !["pill", "notch", "squircle"].contains(&self.island_shape.as_str()) {
+            self.island_shape = d.island_shape;
         }
         if !["full", "reduced"].contains(&self.motion.as_str()) {
             self.motion = d.motion;

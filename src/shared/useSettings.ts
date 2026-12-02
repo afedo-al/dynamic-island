@@ -26,13 +26,25 @@ export interface Settings {
   dockOwnWindows: boolean;
   dockStatus: boolean;
   islandStyle: IslandStyle;
+  islandShape: IslandShape;
   dockStyle: DockStyle;
   motion: "full" | "reduced";
   lyrics: boolean;
   lyricsInPill: boolean;
 }
 
-export type IslandStyle = "classic" | "glass" | "neon" | "aurora" | "holo";
+export type IslandStyle =
+  | "classic"
+  | "glass"
+  | "neon"
+  | "aurora"
+  | "holo"
+  | "outline"
+  | "gradient"
+  | "sunset"
+  | "pearl"
+  | "terminal";
+export type IslandShape = "pill" | "notch" | "squircle";
 export type DockStyle = "glass" | "solid" | "minimal" | "neon" | "holo";
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -58,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dockOwnWindows: true,
   dockStatus: true,
   islandStyle: "classic",
+  islandShape: "pill",
   dockStyle: "glass",
   motion: "full",
   lyrics: true,

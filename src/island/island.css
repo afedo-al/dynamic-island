@@ -1644,3 +1644,146 @@
   0% { transform: translateX(-70%); }
   60%, 100% { transform: translateX(70%); }
 }
+
+/* =====================================================================
+   Más estilos del Island
+   ===================================================================== */
+
+/* Color de fondo "base" de cada estilo (lo usan las orejas de la muesca).
+   `color` se vuelve a calcular aquí para que los estilos que cambian --text
+   (Perla, Terminal) cambien de verdad el color del texto. */
+.stage { --pill-bg: var(--surface); color: var(--text); }
+.stage[data-style="classic"] { --pill-bg: #000; }
+.stage[data-style="neon"] { --pill-bg: #050508; }
+.stage[data-style="holo"] { --pill-bg: #0b0b12; }
+.stage[data-style="terminal"] { --pill-bg: #020a04; }
+
+/* Contorno: casi transparente con un borde de acento. */
+.stage[data-style="outline"] .pill {
+  background: rgb(8 8 12 / 0.55);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 8px 22px rgb(0 0 0 / 0.35);
+}
+
+.stage[data-style="outline"] .pill::before {
+  display: none;
+}
+
+/* Degradado: el fondo es un degradado de acento que fluye despacio. */
+.stage[data-style="gradient"] .pill {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--accent) 85%, #000),
+    color-mix(in srgb, var(--accent-2) 85%, #000),
+    color-mix(in srgb, var(--ambient) 80%, #000),
+    color-mix(in srgb, var(--accent) 85%, #000)
+  );
+  background-size: 300% 300%;
+  animation: flow 12s ease-in-out infinite;
+  box-shadow:
+    var(--shadow-float),
+    0 0 24px -6px var(--accent);
+}
+
+@keyframes flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Atardecer: naranja, rosa y violeta. */
+.stage[data-style="sunset"] .pill {
+  background: linear-gradient(100deg, #f97316 0%, #db2777 55%, #7c3aed 100%);
+  background-size: 160% 100%;
+  animation: flow 16s ease-in-out infinite;
+  box-shadow:
+    var(--shadow-float),
+    0 0 26px -6px #f97316;
+}
+
+/* Perla: píldora blanca nacarada con texto oscuro, sea cual sea el tema. */
+.stage[data-style="pearl"] {
+  --surface: #fbfbfd;
+  --surface-raised: #f0f0f5;
+  --surface-2: #e5e5ec;
+  --surface-3: #d6d6df;
+  --hairline: rgb(0 0 0 / 0.06);
+  --text: #17171c;
+  --text-dim: #5c5c68;
+  --text-faint: #90909c;
+  --pill-bg: #fbfbfd;
+}
+
+.stage[data-style="pearl"] .pill {
+  background:
+    linear-gradient(115deg, rgb(255 214 236 / 0.55), rgb(214 234 255 / 0.55) 50%, rgb(225 255 236 / 0.45)),
+    #fbfbfd;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 #fff;
+}
+
+/* Terminal: verde de consola, letra monoespaciada y líneas de barrido. */
+.stage[data-style="terminal"] {
+  --text: #4ade80;
+  --text-dim: #22a55a;
+  --text-faint: #167a42;
+  --surface-raised: #04140a;
+  --surface-2: #072011;
+  --surface-3: #0b2e18;
+  --hairline: rgb(74 222 128 / 0.12);
+  --accent: #4ade80;
+  --accent-2: #22d3ee;
+  --ambient: #4ade80;
+}
+
+.stage[data-style="terminal"] .pill {
+  background: #020a04;
+  font-family: "Cascadia Mono", "Consolas", monospace;
+  box-shadow:
+    var(--shadow-float),
+    inset 0 0 0 1px rgb(74 222 128 / 0.35),
+    0 0 18px -6px #4ade80;
+}
+
+.stage[data-style="terminal"] .pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 5;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+}
+
+.stage[data-style="terminal"] .time::after {
+  content: "_";
+  margin-left: 1px;
+  animation: caret 1s steps(1) infinite;
+}
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+/* Los estilos claros también tiñen el satélite. */
+.stage[data-style="pearl"] .satellite { background: #fbfbfd; }
+.stage[data-style="terminal"] .satellite { background: #020a04; box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.35); }
+.stage[data-style="sunset"] .satellite { background: #db2777; }
+.stage[data-style="gradient"] .satellite { background: color-mix(in srgb, var(--accent) 80%, #000); }
+
+/* =====================================================================
+   Forma "muesca": orejas cóncavas que unen la píldora al borde de arriba
+   ===================================================================== */
+
+.ear {
+  position: absolute;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--ear-x) 100%, transparent 11.5px, var(--pill-bg) 12px);
+}
+
+.ear.left { --ear-x: 0%; }
+.ear.right { --ear-x: 100%; }

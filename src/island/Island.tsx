@@ -174,6 +174,12 @@ export function Island() {
     return { w: EXPANDED_W, h: CHROME_H + content, r: 32 };
   }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging, showLyrics]);
 
+  // Forma: píldora flotante, muesca pegada arriba o esquinas suaves.
+  const shape = settings.islandShape;
+  const pillTop = shape === "notch" ? 0 : TOP;
+  const radius = shape === "squircle" ? Math.min(size.r, mode === "expanded" ? 20 : 11) : size.r;
+  const topRadius = shape === "notch" ? 0 : radius;
+
   // Le dice al backend qué zona de la ventana debe capturar el mouse
   // (la píldora y, si está, el satélite a su derecha).
   const satExtra = satellite ? SAT_GAP + size.h : 0;
@@ -183,19 +189,39 @@ export function Island() {
       x: (window.innerWidth - size.w) / 2 - margin,
       y: 0,
       width: size.w + satExtra + margin * 2,
-      height: TOP + size.h + margin,
+      height: pillTop + size.h + margin,
     }).catch(() => {});
-  }, [size.w, size.h, satExtra]);
+  }, [size.w, size.h, satExtra, pillTop]);
 
   const time = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !settings.clock24 });
   const glowing = settings.ambient && (mode === "music" || (mode === "expanded" && tab === "now" && !!media));
   const wx = weather && weatherInfo(weather.code, weather.isDay);
 
   const style = settings.islandStyle;
+  // Las orejas de la muesca solo encajan con fondos de un color.
+  const ears = shape === "notch" && ["classic", "neon", "holo", "terminal", "pearl"].includes(style);
 
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
-    <div className="stage" data-style={style} style={{ "--ambient": ambient } as CSSProperties}>
+    <div className="stage" data-style={style} data-shape={shape} style={{ "--ambient": ambient } as CSSProperties}>
+      {ears && (
+        <>
+          <motion.span
+            className="ear left"
+            style={{ left: "50%" }}
+            initial={false}
+            animate={{ x: -size.w / 2 - 12 }}
+            transition={morph}
+          />
+          <motion.span
+            className="ear right"
+            style={{ left: "50%" }}
+            initial={false}
+            animate={{ x: size.w / 2 }}
+            transition={morph}
+          />
+        </>
+      )}
       <motion.div
         ref={pillRef}
         className={[
@@ -208,9 +234,16 @@ export function Island() {
         ]
           .filter(Boolean)
           .join(" ")}
-        style={{ top: TOP }}
+        style={{ top: pillTop }}
         initial={false}
-        animate={{ width: size.w, height: size.h, borderRadius: size.r }}
+        animate={{
+          width: size.w,
+          height: size.h,
+          borderTopLeftRadius: topRadius,
+          borderTopRightRadius: topRadius,
+          borderBottomLeftRadius: radius,
+          borderBottomRightRadius: radius,
+        }}
         transition={morph}
       >
         {style === "holo" && <div className="holo-sheen" aria-hidden="true" />}
@@ -369,6 +402,8 @@ export function Island() {
             satellite={satellite}
             offset={size.w / 2 + SAT_GAP}
             size={size.h}
+            top={shape === "notch" ? 4 : TOP}
+            radius={shape === "squircle" ? 11 : size.h / 2}
             edge={style === "neon" ? "neon-edge" : style === "holo" ? "holo-edge" : ""}
           />
         )}
@@ -387,18 +422,22 @@ function Satellite({
   offset,
   size,
   edge,
+  top,
+  radius,
 }: {
   satellite: { kind: "activity"; activity: Activity } | { kind: "media"; media: MediaState };
   offset: number;
   size: number;
   edge: string;
+  top: number;
+  radius: number;
 }) {
   const r = size / 2 - 2;
   const c = 2 * Math.PI * r;
   return (
     <motion.div
       className={`satellite shine ${edge}`}
-      style={{ top: TOP, left: "50%", width: size, height: size, borderRadius: size / 2 }}
+      style={{ top, left: "50%", width: size, height: size, borderRadius: radius }}
       initial={{ x: offset - size * 0.9, scale: 0.3, opacity: 0 }}
       animate={{ x: offset, scale: 1, opacity: 1 }}
       exit={{ x: offset - size * 0.9, scale: 0.3, opacity: 0 }}
