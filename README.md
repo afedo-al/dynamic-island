@@ -266,4 +266,4 @@ src-tauri/src/
 
 ## Licencia
 
-Pendiente de elegir.
+[MIT](LICENSE): puedes usar, copiar, modificar y distribuir el código libremente, también en proyectos comerciales, siempre que conserves el aviso de copyright y la licencia.
