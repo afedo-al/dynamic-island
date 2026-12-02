@@ -1,8 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod appbar;
+mod audio;
 mod events_server;
 mod island;
+mod media;
+mod pins;
+mod radios;
+mod system;
 mod taskbar;
 mod win;
 mod window_watcher;
@@ -43,6 +48,18 @@ fn main() {
             win::close_window,
             win::open_start_menu,
             island::set_island_hit_rect,
+            media::media_current,
+            media::media_toggle,
+            media::media_next,
+            media::media_previous,
+            system::system_stats,
+            audio::set_volume,
+            audio::set_mute,
+            radios::get_radios,
+            radios::set_radio,
+            pins::get_pinned,
+            pins::set_pinned,
+            pins::launch_app,
         ])
         .setup(|app| {
             setup_tray(app)?;
@@ -52,6 +69,8 @@ fn main() {
             layout_dock(app.handle().clone(), HIDE_NATIVE_TASKBAR);
             window_watcher::start(app.handle().clone());
             events_server::start(app.handle().clone());
+            media::start(app.handle().clone());
+            system::start(app.handle().clone());
             Ok(())
         })
         .build(tauri::generate_context!())

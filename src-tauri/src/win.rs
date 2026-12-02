@@ -7,7 +7,10 @@ use std::sync::{Mutex, OnceLock};
 
 use base64::Engine;
 use serde::Serialize;
-use windows::core::{BOOL, PWSTR};
+use windows::core::{BOOL, PCWSTR, PWSTR};
+use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::{
@@ -164,12 +167,48 @@ unsafe fn cached_icon(h: HWND, exe: &str) -> Option<String> {
     if let Some(hit) = icon_cache().lock().ok()?.get(&key) {
         return hit.clone();
     }
-    let icon = window_icon(h).and_then(|i| hicon_to_data_url(i));
+    let icon = window_icon(h)
+        .and_then(|i| hicon_to_data_url(i))
+        .or_else(|| file_icon(exe));
     // No guardar fallos: algunas ventanas aún no tienen icono al crearse.
     if icon.is_some() {
         icon_cache().lock().ok()?.insert(key, icon.clone());
     }
     icon
+}
+
+/// Icono de un ejecutable en disco (para apps ancladas que no están abiertas).
+pub fn file_icon(path: &str) -> Option<String> {
+    if path.is_empty() {
+        return None;
+    }
+    if let Some(hit) = icon_cache().lock().ok()?.get(path) {
+        if hit.is_some() {
+            return hit.clone();
+        }
+    }
+    let wide: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
+    let mut info = SHFILEINFOW::default();
+    let ok = unsafe {
+        SHGetFileInfoW(
+            PCWSTR(wide.as_ptr()),
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            Some(&mut info),
+            std::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        )
+    };
+    if ok == 0 || info.hIcon.is_invalid() {
+        return None;
+    }
+    let url = unsafe { hicon_to_data_url(info.hIcon) };
+    unsafe {
+        let _ = DestroyIcon(info.hIcon);
+    }
+    if url.is_some() {
+        icon_cache().lock().ok()?.insert(path.to_string(), url.clone());
+    }
+    url
 }
 
 unsafe fn window_icon(h: HWND) -> Option<HICON> {

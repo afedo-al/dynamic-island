@@ -6,11 +6,22 @@ Hecho con **Tauri v2**: backend en Rust (APIs de Windows) y frontend en React + 
 
 ## Qué hace hoy
 
-- **Island**: muestra la hora cuando no pasa nada, la actividad más importante cuando la hay y una vista ampliada al pasar el mouse. Fuera de la píldora, los clics pasan a la ventana de abajo.
+- **Island**: una píldora que cambia de forma con animaciones de resorte. Fuera de la píldora, los clics pasan a la ventana de abajo.
+  - En reposo muestra la hora y la batería.
+  - Si hay música, muestra la carátula, el título y barras animadas, con un brillo del color de la carátula.
+  - Si hay una actividad (descarga, build, Pomodoro…), la muestra con su progreso.
+  - Al pasar el mouse se expande con tres pestañas:
+    - **Ahora**: reproductor (anterior, play/pausa, siguiente, progreso) y actividades.
+    - **Calendario**: vista del mes y temporizador **Pomodoro** de 25/5 min, que también aparece en la píldora mientras corre.
+    - **Control**: volumen, silencio, Wi-Fi, Bluetooth, batería, CPU y RAM.
+- **Música**: lee lo que suena en Windows (Spotify, navegadores, reproductores) mediante las Media Session (SMTC).
 - **API local**: cualquier programa puede mandarle cosas al Island con una petición HTTP (ver abajo).
-- **Dock**: lista las ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
-  - Clic: enfoca la ventana, la restaura o la minimiza.
+- **Dock**: ventanas abiertas en tiempo real, agrupadas por app, con sus iconos.
+  - **Apps ancladas**, que se guardan en `%APPDATA%\dynamic-island\pinned.json`.
+  - Magnificación al pasar el cursor, como en macOS, y un rebote al abrir una app.
+  - Clic: enfoca la ventana, la restaura o la minimiza. Si la app anclada está cerrada, la abre.
   - Clic central: cierra la ventana.
+  - Clic derecho: menú con las ventanas de la app, *Abrir otra ventana*, *Anclar/Desanclar* y *Cerrar*.
   - Se registra como **AppBar**, así que las ventanas maximizadas no quedan debajo.
   - **Reemplaza la barra de tareas de Windows**: la oculta en todos los monitores y añade su propio botón de Inicio.
 - **Icono en la bandeja** con dos opciones: *Ocultar barra de Windows* (activar/desactivar) y *Salir*.
@@ -71,16 +82,25 @@ src-tauri/src/
   island.rs        posición y detección de hover (clics pasan a través)
   appbar.rs        registro del dock como AppBar de Windows
   taskbar.rs       ocultar/restaurar la barra nativa (con marcador anti-crash)
+  media.rs         música del sistema (SMTC) y sus controles
+  system.rs        batería, CPU, RAM (+ volumen vía audio.rs)
+  radios.rs        Wi-Fi y Bluetooth
+  pins.rs          apps ancladas y lanzarlas
   win.rs           enumerar ventanas, iconos, activar/cerrar
   window_watcher.rs  hooks de Windows → evento `windows-changed`
   events_server.rs   API local en el puerto 47800
 ```
 
-## Próximos pasos
+## Próximos pasos (lo que aún falta respecto a Bloom)
 
-1. Proveedor de **música** nativo (Windows Media Session / SMTC).
-2. **Acciones** en las actividades: botones que avisan de vuelta a la app que las envió.
-3. Apps **ancladas** en el dock y menú de clic derecho.
-4. Fondo acrílico o mica.
-5. Dock en cada monitor (hoy solo en el principal).
-6. Bandeja del sistema y reloj propios (los iconos de la bandeja nativa se ocultan junto con la barra).
+1. **Visualizador real**: capturar el audio del sistema con WASAPI. Hoy las barras son decorativas.
+2. **Previews de ventanas** al pasar el cursor por el dock (miniaturas DWM).
+3. **HUD de volumen y brillo** que reemplace al de Windows, y control de brillo.
+4. **Modos del dock y del Island**: fijo, inteligente (se oculta) y asomar.
+5. **Shelf**: arrastrar archivos al Island para tenerlos a mano.
+6. **Ventana de ajustes**: tema claro/oscuro/adaptativo, escala, módulos y formato 24 h.
+7. **Atajos Win+1…9** para las apps ancladas.
+8. **Extras del dock**: unidades, carpetas y papelera.
+9. **Clima** en la píldora.
+10. **Acciones** en las actividades de la API, con botones que avisan a la app que las envió.
+11. Dock en cada monitor y bandeja del sistema propia.
