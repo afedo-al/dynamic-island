@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Settings } from "../shared/useSettings";
 import { useTauriEvent } from "../shared/useTauriEvent";
 
@@ -111,26 +110,9 @@ export function useShelf() {
   }, []);
   useTauriEvent<ShelfItem[]>("shelf-changed", setItems);
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let disposed = false;
-    getCurrentWebview()
-      .onDragDropEvent((e) => {
-        const p = e.payload;
-        if (p.type === "enter" || p.type === "over") setDragging(true);
-        else if (p.type === "leave") setDragging(false);
-        else if (p.type === "drop") {
-          setDragging(false);
-          if (p.paths.length) invoke("add_to_shelf", { paths: p.paths }).catch(() => {});
-        }
-      })
-      .then((fn) => (disposed ? fn() : (unlisten = fn)))
-      .catch(() => {});
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
+  // Arrastrar y soltar lo gestiona un receptor propio del backend
+  // (src-tauri/src/shelf_drop.rs), que ya añade los archivos al soltarlos.
+  useTauriEvent<"enter" | "leave" | "drop">("shelf-drag", (state) => setDragging(state === "enter"));
 
   return { items, dragging };
 }

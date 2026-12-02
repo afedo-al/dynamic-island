@@ -15,7 +15,8 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+    GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
+    IsIconic, GWL_STYLE, WS_CAPTION,
 };
 
 use crate::settings;
@@ -85,7 +86,11 @@ pub fn start(app: AppHandle) {
             }
 
             // ¿Ocupa el monitor entero? (juegos, vídeo, F11, presentaciones)
-            let fullscreen = rect.is_some_and(|r| {
+            // Una app maximizada normal también puede cubrir todo el monitor si
+            // el dock no reserva espacio, pero conserva su barra de título: eso
+            // no es pantalla completa.
+            let has_caption = unsafe { GetWindowLongPtrW(fg, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0;
+            let fullscreen = !has_caption && rect.is_some_and(|r| {
                 let mut info = MONITORINFO {
                     cbSize: std::mem::size_of::<MONITORINFO>() as u32,
                     ..Default::default()

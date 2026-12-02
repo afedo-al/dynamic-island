@@ -96,6 +96,11 @@ pub fn get_shelf() -> Vec<ShelfItem> {
 
 #[tauri::command]
 pub async fn add_to_shelf(app: AppHandle, paths: Vec<String>) -> Vec<ShelfItem> {
+    add_paths(&app, paths)
+}
+
+/// Añade rutas a la lista (más recientes primero) y avisa al Island.
+pub fn add_paths(app: &AppHandle, paths: Vec<String>) -> Vec<ShelfItem> {
     let new: Vec<ShelfItem> = paths.iter().take(MAX_ITEMS).filter_map(|p| item_for(p)).collect();
     let Ok(mut items) = ITEMS.lock() else { return Vec::new() };
     for item in new.into_iter().rev() {
@@ -105,7 +110,7 @@ pub async fn add_to_shelf(app: AppHandle, paths: Vec<String>) -> Vec<ShelfItem> 
     items.truncate(MAX_ITEMS);
     let snapshot = items.clone();
     drop(items);
-    changed(&app, &snapshot);
+    changed(app, &snapshot);
     snapshot
 }
 

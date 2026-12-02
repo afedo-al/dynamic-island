@@ -17,6 +17,7 @@ mod radios;
 mod session;
 mod settings;
 mod shelf;
+mod shelf_drop;
 mod startup;
 mod system;
 mod taskbar;
@@ -129,6 +130,7 @@ fn main() {
             foreground::start(app.handle().clone());
             devices::start(app.handle().clone());
             session::start();
+            shelf_drop::start(app.handle().clone());
             // Si el inicio automático está activado, reescribir la ruta del
             // ejecutable (por si la app se movió o se actualizó). Solo en release.
             if settings::get().autostart && !cfg!(debug_assertions) {
