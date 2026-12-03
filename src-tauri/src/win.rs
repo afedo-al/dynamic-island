@@ -7,9 +7,9 @@ use std::sync::{Mutex, OnceLock};
 
 use base64::Engine;
 use serde::Serialize;
-use windows::core::{BOOL, PCWSTR, PWSTR};
+use windows::core::{BOOL, GUID, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
-use windows::Win32::Foundation::{ERROR_SUCCESS, SIZE};
+use windows::Win32::Foundation::{ERROR_SUCCESS, PROPERTYKEY, SIZE};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::{
     DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
@@ -18,15 +18,18 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
 use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
-use windows::Win32::System::Com::IBindCtx;
+use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PropVariantToStringAlloc};
+use windows::Win32::System::Com::{CoTaskMemFree, IBindCtx};
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_LWIN,
 };
+use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{
-    IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+    IShellItem, IShellItemImageFactory, SHCreateItemFromParsingName, SIGDN_NORMALDISPLAY, SIIGBF_BIGGERSIZEOK,
+    SIIGBF_ICONONLY,
 };
 use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
 use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
@@ -122,7 +125,12 @@ unsafe fn describe(h: HWND, own_pid: u32, fg: isize) -> Option<WindowInfo> {
         return None;
     }
     let exe = exe_path(pid);
-    let app_name = std::path::Path::new(&exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    // Las apps de la Tienda (Calculadora, Configuración…) corren dentro de
+    // ApplicationFrameHost: su nombre real sale de la propia ventana.
+    let app_name =
+        (is_frame_host(&exe)).then(|| window_aumid(h).and_then(|id| packaged_name(&id))).flatten().unwrap_or_else(
+            || std::path::Path::new(&exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(),
+        );
     Some(WindowInfo {
         hwnd: h.0 as isize as i64,
         title: window_title(h),
@@ -172,11 +180,7 @@ unsafe fn exe_path(pid: u32) -> String {
 
 unsafe fn cached_icon(h: HWND, exe: &str) -> Option<String> {
     // Las apps UWP comparten ejecutable (ApplicationFrameHost), así que van por ventana.
-    let key = if exe.is_empty() || exe.to_lowercase().ends_with("applicationframehost.exe") {
-        format!("hwnd:{}", h.0 as isize)
-    } else {
-        exe.to_string()
-    };
+    let key = if exe.is_empty() || is_frame_host(exe) { format!("hwnd:{}", h.0 as isize) } else { exe.to_string() };
     if let Some(hit) = icon_cache().lock().ok()?.get(&key) {
         return hit.clone();
     }
@@ -184,7 +188,10 @@ unsafe fn cached_icon(h: HWND, exe: &str) -> Option<String> {
     // genérico, así que primero se pide el icono real al Shell por su AUMID.
     let mut pid = 0u32;
     GetWindowThreadProcessId(h, Some(&mut pid));
-    let icon = app_user_model_id(pid)
+    // La ventana puede declarar su propia app (las de ApplicationFrameHost
+    // siempre lo hacen); si no, se mira el proceso.
+    let icon = window_aumid(h)
+        .or_else(|| app_user_model_id(pid))
         .and_then(|aumid| packaged_icon(&aumid))
         .or_else(|| window_icon(h).and_then(|i| hicon_to_data_url(i)))
         .or_else(|| file_icon(exe));
@@ -273,6 +280,34 @@ unsafe fn app_user_model_id(pid: u32) -> Option<String> {
     }
     // `len` incluye el terminador nulo.
     Some(String::from_utf16_lossy(&buf[..len as usize - 1]))
+}
+
+fn is_frame_host(exe: &str) -> bool {
+    exe.to_lowercase().ends_with("applicationframehost.exe")
+}
+
+/// AUMID que declara la propia ventana (propiedad System.AppUserModel.ID).
+unsafe fn window_aumid(h: HWND) -> Option<String> {
+    const PKEY_APP_USER_MODEL_ID: PROPERTYKEY =
+        PROPERTYKEY { fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3), pid: 5 };
+    let store: IPropertyStore = SHGetPropertyStoreForWindow(h).ok()?;
+    let mut value = store.GetValue(&PKEY_APP_USER_MODEL_ID).ok()?;
+    let text = PropVariantToStringAlloc(&value);
+    let _ = PropVariantClear(&mut value);
+    let text = text.ok()?;
+    let id = text.to_string().ok();
+    CoTaskMemFree(Some(text.0 as *const c_void));
+    id.filter(|id| !id.is_empty())
+}
+
+/// Nombre de una app empaquetada tal como lo muestra el menú Inicio.
+unsafe fn packaged_name(aumid: &str) -> Option<String> {
+    let path: Vec<u16> = format!("shell:AppsFolder\\{aumid}").encode_utf16().chain(Some(0)).collect();
+    let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None::<&IBindCtx>).ok()?;
+    let name = item.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?;
+    let text = name.to_string().ok();
+    CoTaskMemFree(Some(name.0 as *const c_void));
+    text.filter(|t| !t.is_empty())
 }
 
 /// Icono de una app empaquetada tal como lo muestra el menú Inicio.

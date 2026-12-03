@@ -4,6 +4,9 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Arreglos
+- El dock muestra el icono y el nombre reales de las apps de Windows que corren dentro de ApplicationFrameHost (Calculadora, Configuración y otras de la Tienda), en vez de un icono genérico.
+
 ### Licencias
 - El instalador incluye los avisos de las librerías de terceros (`THIRD-PARTY-LICENSES.txt`).
 - Ajustes muestra el crédito a Open-Meteo (CC BY 4.0) y a GeoNames.
