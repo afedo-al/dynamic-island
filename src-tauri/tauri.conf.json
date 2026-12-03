@@ -61,6 +61,10 @@
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
+    "resources": {
+      "../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt",
+      "../LICENSE": "LICENSE.txt"
+    },
     "targets": ["nsis"],
     "windows": {
       "nsis": {

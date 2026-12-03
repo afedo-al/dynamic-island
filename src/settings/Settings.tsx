@@ -193,6 +193,27 @@ function General({ s, update }: Props) {
           <Toggle on={s.clock24} onChange={(clock24) => update({ clock24 })} />
         </Row>
       </Group>
+      <Group title="Créditos">
+        <Row
+          label="Datos del clima: Open-Meteo.com"
+          hint="Con licencia CC BY 4.0; Mareola los redondea y resume. Búsqueda de ciudades con datos de GeoNames."
+        >
+          <span className="credit-links">
+            <button type="button" className="plain-button" onClick={() => openCredit("open-meteo")}>
+              Open-Meteo
+            </button>
+            <button type="button" className="plain-button" onClick={() => openCredit("cc-by")}>
+              Licencia
+            </button>
+          </span>
+        </Row>
+        <Row
+          label="Software de terceros"
+          hint="Las licencias de las librerías están en THIRD-PARTY-LICENSES.txt, en la carpeta donde se instala Mareola."
+        >
+          {null}
+        </Row>
+      </Group>
     </>
   );
 }
@@ -659,6 +680,8 @@ function UpdateRow() {
     </Row>
   );
 }
+
+const openCredit = (id: "open-meteo" | "cc-by") => invoke("open_credit", { id }).catch(() => {});
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (

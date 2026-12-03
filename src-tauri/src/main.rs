@@ -122,6 +122,7 @@ fn main() {
             shelf::drag_shelf_item,
             extras::get_dock_extras,
             extras::open_extra,
+            extras::open_credit,
             events_server::activity_action,
             updater::check_update,
             updater::install_update,

@@ -88,9 +88,25 @@ pub async fn open_extra(id: String) -> Result<(), String> {
         _ => return Err("acceso desconocido".into()),
     }
     .ok_or("carpeta no encontrada")?;
-    let wide: Vec<u16> = folder.encode_utf16().chain(Some(0)).collect();
+    shell_open(&folder);
+    Ok(())
+}
+
+/// Abre en el navegador la página de un crédito. Solo direcciones fijas.
+#[tauri::command]
+pub async fn open_credit(id: String) -> Result<(), String> {
+    let url = match id.as_str() {
+        "open-meteo" => "https://open-meteo.com/",
+        "cc-by" => "https://creativecommons.org/licenses/by/4.0/deed.es",
+        _ => return Err("crédito desconocido".into()),
+    };
+    shell_open(url);
+    Ok(())
+}
+
+fn shell_open(target: &str) {
+    let wide: Vec<u16> = target.encode_utf16().chain(Some(0)).collect();
     unsafe {
         ShellExecuteW(None, w!("open"), PCWSTR(wide.as_ptr()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
     }
-    Ok(())
 }

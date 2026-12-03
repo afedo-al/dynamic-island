@@ -421,4 +421,6 @@ Dependabot propone cada semana las actualizaciones de npm, Cargo y GitHub Action
 
 [MIT](LICENSE) © afedo-al
 
+Las librerías incluidas y sus licencias están en [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt). Datos del clima de [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)); búsqueda de ciudades con datos de [GeoNames](https://www.geonames.org/).
+
 Proyecto independiente, sin afiliación con Apple, Microsoft, Spotify ni ningún otro servicio mencionado. Algunas ideas se inspiran en otros proyectos de escritorio, como Bloom, pero el código, los textos, los iconos y el diseño son propios.

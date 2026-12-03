@@ -25,7 +25,8 @@
     "format": "biome check --write",
     "check": "biome ci && tsc",
     "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "licenses": "node scripts/licencias.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

@@ -763,3 +763,9 @@ h2 {
 .plain-button:hover {
   background: var(--surface-3);
 }
+
+.credit-links {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}

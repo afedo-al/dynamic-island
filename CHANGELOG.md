@@ -4,6 +4,10 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Licencias
+- El instalador incluye los avisos de las librerías de terceros (`THIRD-PARTY-LICENSES.txt`).
+- Ajustes muestra el crédito a Open-Meteo (CC BY 4.0) y a GeoNames.
+
 ## [1.0.2] - 2026-12-02
 
 ### Island

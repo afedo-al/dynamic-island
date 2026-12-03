@@ -9,14 +9,15 @@ Las versiones siguen [SemVer](https://semver.org/lang/es/) y se publican desde G
    - `src-tauri/Cargo.toml` → `version = "1.2.3"` (y `cargo update -p mareola` para el `Cargo.lock`)
    - `src-tauri/tauri.conf.json` → `"version": "1.2.3"`
 2. **Cambios.** En [CHANGELOG.md](../CHANGELOG.md), renombra «Sin publicar» a `## [1.2.3] - AAAA-MM-DD`. Esa sección se usa como notas de la Release.
-3. **Comprobar.** `npm run check`, `npm run check:rust` y una prueba con `npm run tauri build`.
-4. **Commit y etiqueta.**
+3. **Licencias.** Si cambiaron las dependencias, ejecuta `npm run licenses` y guarda `THIRD-PARTY-LICENSES.txt`.
+4. **Comprobar.** `npm run check`, `npm run check:rust` y una prueba con `npm run tauri build`.
+5. **Commit y etiqueta.**
    ```powershell
    git commit -am "chore: versión 1.2.3"
    git tag -a v1.2.3 -m "Mareola 1.2.3"
    git push origin master v1.2.3
    ```
-5. **Revisar.** El workflow [Release](../.github/workflows/release.yml) tarda unos 15 minutos. Comprueba que la Release tiene `Mareola_1.2.3_x64-setup.exe`, su `.sig` y `latest.json`, y que este último indica la versión nueva:
+6. **Revisar.** El workflow [Release](../.github/workflows/release.yml) tarda unos 15 minutos. Comprueba que la Release tiene `Mareola_1.2.3_x64-setup.exe`, su `.sig` y `latest.json`, y que este último indica la versión nueva:
    ```powershell
    (Invoke-RestMethod https://github.com/afedo-al/mareola/releases/latest/download/latest.json).version
    ```
