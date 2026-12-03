@@ -91,6 +91,8 @@ async function fetchLyrics(m: MediaState, signal: AbortSignal): Promise<Lyrics> 
 export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | null {
   const key = media && enabled && media.title ? `${media.artist}|${media.title}|${media.album}` : null;
   const [lyrics, setLyrics] = useState<Lyrics | null>(key ? (cache.get(key) ?? null) : null);
+  // Sin conexión no se sabe si hay letra: se vuelve a intentar al rato.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!key || !media) {
@@ -104,18 +106,28 @@ export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | 
     }
     setLyrics({ status: "loading" });
     const ctrl = new AbortController();
+    let retry = 0;
     fetchLyrics(media, ctrl.signal)
       .then((l) => {
         cache.set(key, l);
         setLyrics(l);
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) setLyrics({ status: "none" });
+        if (ctrl.signal.aborted) return;
+        // Error de red (no "no hay letra"): no se guarda y se reintenta en 20 s.
+        setLyrics({ status: "none" });
+        if (attempt < 5) retry = window.setTimeout(() => setAttempt((a) => a + 1), 20_000);
       });
-    return () => ctrl.abort();
-    // Solo al cambiar de canción, no en cada actualización de posición.
+    return () => {
+      ctrl.abort();
+      window.clearTimeout(retry);
+    };
+    // Solo al cambiar de canción (o al reintentar), no en cada actualización de posición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, attempt]);
+
+  // Canción nueva: se empieza a contar de cero.
+  useEffect(() => setAttempt(0), [key]);
 
   return lyrics;
 }

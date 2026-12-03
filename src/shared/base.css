@@ -136,7 +136,7 @@ button {
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: spin-angle 5s linear infinite;
+  animation: spin-angle 5s steps(100) infinite; /* por pasos: repinta ~20 veces/s, no 60 */
   pointer-events: none;
   z-index: 3;
 }

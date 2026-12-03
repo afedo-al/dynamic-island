@@ -31,11 +31,20 @@ export function usePomodoro(): Pomodoro {
   const running = endsAt !== null;
   const remainingMs = running ? Math.max(0, endsAt - now) : pausedRemaining;
 
+  // Cada cambio vuelve a dibujar el Island: avanzar solo cuando cambia el
+  // segundo que se muestra (y no 4 veces por segundo).
   useEffect(() => {
-    if (!running) return;
-    const t = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(t);
-  }, [running]);
+    if (endsAt === null) return;
+    let t = 0;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      const left = endsAt - current;
+      if (left > 0) t = window.setTimeout(tick, (left % 1000 || 1000) + 5);
+    };
+    tick();
+    return () => window.clearTimeout(t);
+  }, [endsAt]);
 
   // Fin de fase: pasar a la siguiente y avisar durante unos segundos.
   useEffect(() => {

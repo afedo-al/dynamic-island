@@ -291,10 +291,17 @@ function StatusArea({ clock24 }: { clock24: boolean }) {
     const loadRadios = () => invoke<Radios>("get_radios").then(setRadios).catch(() => {});
     loadRadios();
     const r = window.setInterval(loadRadios, 15_000);
-    const c = window.setInterval(() => setNow(new Date()), 1000);
+    // El reloj muestra horas y minutos: basta con actualizarlo al cambiar de minuto.
+    let c = 0;
+    const tick = () => {
+      const d = new Date();
+      setNow(d);
+      c = window.setTimeout(tick, 60_000 - d.getSeconds() * 1000 - d.getMilliseconds() + 15);
+    };
+    tick();
     return () => {
       window.clearInterval(r);
-      window.clearInterval(c);
+      window.clearTimeout(c);
     };
   }, []);
   useTauriEvent<SystemStats>("system-stats", setStats);

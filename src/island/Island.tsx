@@ -11,7 +11,7 @@ import { useActivities } from "./useActivities";
 import { MediaCard, MediaCompact, useMedia } from "./Media";
 import { formatClock, usePomodoro, type Pomodoro } from "./usePomodoro";
 import { useSystem } from "./useSystem";
-import { useAudioLevels, useShelf, useHud, useWeather, weatherInfo, type Hud } from "./useIslandData";
+import { useShelf, useHud, useWeather, weatherInfo, type Hud } from "./useIslandData";
 import { CalendarPanel } from "./panels/CalendarPanel";
 import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
@@ -55,12 +55,24 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "control", label: "Control", icon: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6" },
 ];
 
-function useClock() {
+/**
+ * Hora actual. Cada cambio vuelve a dibujar el Island, así que solo avanza
+ * cada segundo cuando hace falta (`seconds`: el reloj mundial de «Hoy");
+ * el resto del tiempo, al cambiar de minuto.
+ */
+function useClock(seconds: boolean) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+    let t = 0;
+    const tick = () => {
+      const d = new Date();
+      setNow(d);
+      const wait = seconds ? 1000 - d.getMilliseconds() : 60_000 - d.getSeconds() * 1000 - d.getMilliseconds();
+      t = window.setTimeout(tick, wait + 15);
+    };
+    tick();
+    return () => window.clearTimeout(t);
+  }, [seconds]);
   return now;
 }
 
@@ -109,13 +121,12 @@ export function Island() {
   const deviceAlerts = useDeviceAlerts();
   const lowBattery = useLowBattery(system, settings.lowBattery);
   const [addingTask, setAddingTask] = useState(false);
-  const levels = useAudioLevels();
   const hud = useHud();
   const weather = useWeather(settings);
   const shelf = useShelf();
   const hover = useHover();
-  const now = useClock();
   const [tab, setTab] = useState<Tab>("today");
+  const now = useClock(hover && tab === "today");
   const lyrics = useLyrics(media, settings.lyrics);
   // Se recuerda si la letra estaba abierta.
   const [lyricsOpen, setLyricsOpenState] = useState(() => localStorage.getItem("mareola.lyricsOpen") === "1");
@@ -381,7 +392,7 @@ export function Island() {
             <motion.div key="music" className="row" {...fade}>
               <MediaCompact
                 media={media}
-                levels={settings.visualizer ? levels : null}
+                visualizer={settings.visualizer}
                 lyrics={settings.lyricsInPill ? lyrics : null}
               />
             </motion.div>
@@ -440,7 +451,7 @@ export function Island() {
                       lyrics={lyrics}
                       lyricsOpen={showLyrics}
                       onToggleLyrics={() => setLyricsOpen((o) => !o)}
-                      levels={settings.visualizer ? levels : null}
+                      visualizer={settings.visualizer}
                       activities={activities}
                       now={now}
                       time={time}
@@ -609,7 +620,7 @@ function NowPanel({
   lyrics,
   lyricsOpen,
   onToggleLyrics,
-  levels,
+  visualizer,
   activities,
   now,
   time,
@@ -620,7 +631,7 @@ function NowPanel({
   lyrics: Lyrics | null;
   lyricsOpen: boolean;
   onToggleLyrics: () => void;
-  levels: number[] | null;
+  visualizer: boolean;
   activities: Activity[];
   now: Date;
   time: string;
@@ -632,7 +643,7 @@ function NowPanel({
       <>
         <MediaCard
           media={media}
-          levels={levels}
+          visualizer={visualizer}
           lyrics={lyrics}
           lyricsOpen={lyricsOpen}
           onToggleLyrics={onToggleLyrics}

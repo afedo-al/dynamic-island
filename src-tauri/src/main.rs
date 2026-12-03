@@ -59,6 +59,15 @@ pub(crate) fn cleanup() {
 }
 
 fn main() {
+    // Modo de rescate: `mareola.exe --restaurar-barra` devuelve la barra de
+    // Windows y libera el espacio de los docks si la app se cerró de golpe, y
+    // termina sin abrir nada. Lo usa el instalador si la app no responde.
+    if std::env::args().any(|a| a == "--restaurar-barra") {
+        taskbar::recover_after_crash();
+        appbar::release_stale();
+        return;
+    }
+
     // Si algo hace panic, no dejar al usuario sin barra de tareas.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -66,13 +75,16 @@ fn main() {
         default_hook(info);
     }));
 
-    // Si la ejecución anterior murió sin restaurar la barra, se arregla aquí.
-    taskbar::recover_after_crash();
-    appbar::release_stale();
     settings::load();
     shelf::load();
 
     let app = tauri::Builder::default()
+        // Una sola copia: si se vuelve a abrir Mareola (menú Inicio,
+        // `mareola.exe --settings`…), la copia que ya funciona abre sus Ajustes
+        // en vez de arrancar otro Island y otro dock.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_settings_async(app);
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             win::list_windows,
@@ -118,6 +130,13 @@ fn main() {
             close_welcome,
         ])
         .setup(|app| {
+            // Si la ejecución anterior murió sin restaurar la barra, se arregla
+            // aquí. Va dentro de `setup` (y no al principio de `main`) porque
+            // `setup` solo corre en la copia que se queda abierta: una segunda
+            // copia que se cierra al ver que ya hay otra no debe tocar la barra
+            // ni el espacio de los docks de la primera.
+            taskbar::recover_after_crash();
+            appbar::release_stale();
             setup_tray(app)?;
             if let Some(island) = app.get_webview_window("island") {
                 island::init(&island)?;
@@ -134,7 +153,7 @@ fn main() {
             brightness::start(app.handle().clone());
             foreground::start(app.handle().clone());
             devices::start(app.handle().clone());
-            session::start();
+            session::start(app.handle().clone());
             shelf_drop::start(app.handle().clone());
             updater::start(app.handle().clone());
             // Si el inicio automático está activado, reescribir la ruta del

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import type { MediaState } from "../shared/types";
 import { useTauriEvent } from "../shared/useTauriEvent";
 import { currentLine, LYRICS_LEAD_MS, type LyricLine, type Lyrics } from "./useLyrics";
+import { subscribeLevels, useLevelsActive } from "./audioLevels";
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const slide = {
@@ -39,39 +40,84 @@ function positionAt(media: MediaState, now: number) {
   return Math.min(media.positionMs + elapsed, media.durationMs || Infinity);
 }
 
-/** Como usePosition, pero a cada fotograma: para la letra y el texto deslizante. */
-function useSmoothPosition(media: MediaState): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!media.playing) return;
-    let frame = 0;
-    const tick = () => {
-      setNow(Date.now());
-      frame = requestAnimationFrame(tick);
+/**
+ * Avance (0..1) de la línea de la letra que suena. Cambia a cada fotograma,
+ * así que no pasa por el estado de React: quien lo necesita (texto
+ * deslizante, relleno karaoke, puntos) se suscribe y cambia su estilo.
+ */
+export interface LineDriver {
+  subscribe(fn: (progress: number) => void): () => void;
+}
+
+/** Como mucho, unas 40 actualizaciones por segundo: suficiente para verse fluido. */
+const FRAME_MS = 1000 / 40;
+
+/**
+ * Sigue la letra: devuelve la línea actual (solo provoca un render al cambiar
+ * de línea) y un `driver` con el avance dentro de la línea.
+ */
+function useLineTracker(media: MediaState, lines: LyricLine[] | null) {
+  const [index, setIndex] = useState(-1);
+  const driver = useMemo(() => {
+    const fns = new Set<(p: number) => void>();
+    let progress = 0;
+    return {
+      set(p: number) {
+        progress = p;
+        fns.forEach((fn) => fn(p));
+      },
+      subscribe(fn: (p: number) => void) {
+        fns.add(fn);
+        fn(progress);
+        return () => {
+          fns.delete(fn);
+        };
+      },
     };
-    frame = requestAnimationFrame(tick);
+  }, []);
+
+  useEffect(() => {
+    if (!lines?.length) {
+      setIndex(-1);
+      return;
+    }
+    let frame = 0;
+    let last = 0;
+    const tick = (time: number) => {
+      if (time - last >= FRAME_MS) {
+        last = time;
+        const line = currentLine(lines, positionAt(media, Date.now()) + LYRICS_LEAD_MS);
+        setIndex(line.index);
+        driver.set(line.progress);
+      }
+      // En pausa basta con calcularlo una vez.
+      if (media.playing) frame = requestAnimationFrame(tick);
+    };
+    tick(performance.now() + FRAME_MS);
     return () => cancelAnimationFrame(frame);
-  }, [media.playing]);
-  return positionAt(media, now);
+  }, [media, lines, driver]);
+
+  return { index, driver: driver as LineDriver };
 }
 
 /**
  * Texto tipo letrero LED: si no cabe, se desliza hacia la izquierda.
- * - Con `progress` (0..1, lo cantado de la línea) el desplazamiento va al
+ * - Con `driver` (avance de la línea de la letra) el desplazamiento va al
  *   ritmo de la canción: espera un momento, recorre el texto y termina justo
  *   antes de la línea siguiente. En pausa se queda quieto.
- * - Sin `progress` (título), pasa en bucle continuo.
+ * - Sin `driver` (título), pasa en bucle continuo.
+ * - `fill`: además, el texto se llena de color según avanza (karaoke).
  */
 export function Marquee({
   text,
-  progress,
+  driver,
+  fill = false,
   innerClassName,
-  innerStyle,
 }: {
   text: string;
-  progress?: number;
+  driver?: LineDriver;
+  fill?: boolean;
   innerClassName?: string;
-  innerStyle?: CSSProperties;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const inner = useRef<HTMLSpanElement>(null);
@@ -91,8 +137,30 @@ export function Marquee({
 
   const { overflow, width } = size;
   const moving = overflow > 2;
+  const loop = moving && !driver;
+  // Una línea que se está yendo (animación de salida) se queda donde estaba
+  // en vez de seguir el avance de la línea nueva.
+  const present = useIsPresent();
 
-  if (moving && progress == null) {
+  // Con la letra: desplazamiento y relleno se aplican directamente al texto.
+  useEffect(() => {
+    const el = inner.current;
+    const b = box.current;
+    if (!driver || !present || !el || !b) return;
+    return driver.subscribe((p) => {
+      // Espera el 12 % de la línea, se desliza hasta el 85 % y se queda al final.
+      const t = Math.min(1, Math.max(0, (p - 0.12) / 0.73));
+      if (moving) {
+        const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        el.style.transform = `translateX(${(-(overflow + 6) * eased).toFixed(1)}px)`;
+      }
+      b.classList.toggle("mid", moving && t > 0 && t < 1);
+      b.classList.toggle("at-end", moving && t >= 1);
+      if (fill) el.style.setProperty("--p", `${(p * 100).toFixed(1)}%`);
+    });
+  }, [driver, present, moving, overflow, fill]);
+
+  if (loop) {
     // Bucle: dos copias seguidas; al llegar a la segunda se reinicia sin salto.
     const GAP = 48;
     const distance = width + GAP;
@@ -102,24 +170,16 @@ export function Marquee({
           className="marquee-loop"
           style={{ "--d": `${-distance}px`, animationDuration: `${Math.max(6, distance / 32)}s` } as CSSProperties}
         >
-          <span ref={inner} className={innerClassName} style={innerStyle}>{text}</span>
-          <span className={innerClassName} style={{ ...innerStyle, marginLeft: GAP }} aria-hidden="true">{text}</span>
+          <span ref={inner} className={innerClassName}>{text}</span>
+          <span className={innerClassName} style={{ marginLeft: GAP }} aria-hidden="true">{text}</span>
         </span>
       </span>
     );
   }
 
-  // Espera el 12 % de la línea, se desliza hasta el 85 % y se queda al final.
-  const t = progress == null ? 0 : Math.min(1, Math.max(0, (progress - 0.12) / 0.73));
-  const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-  const x = moving ? -(overflow + 6) * eased : 0;
   return (
-    <span ref={box} className={`marquee ${moving ? "scrolling" : ""} ${moving && t >= 1 ? "at-end" : ""} ${moving && t > 0 && t < 1 ? "mid" : ""}`}>
-      <span
-        ref={inner}
-        className={innerClassName}
-        style={{ ...innerStyle, transform: `translateX(${x}px)` }}
-      >
+    <span ref={box} className={`marquee ${moving ? "scrolling" : ""}`}>
+      <span ref={inner} className={innerClassName}>
         {text}
       </span>
     </span>
@@ -166,21 +226,40 @@ function Artwork({ media, size, radius, glow }: { media: MediaState; size: numbe
 }
 
 /**
- * Barras con el color de la carátula. Con `levels` (audio real del sistema)
+ * Barras con el color de la carátula. Con `visualizer` (audio real del sistema)
  * siguen al sonido; sin ellos, usan una animación de reserva.
  */
-export function Bars({ playing, levels, max = 15 }: { playing: boolean; levels?: number[] | null; max?: number }) {
-  const live = playing && !!levels;
+export function Bars({ playing, visualizer = false, max = 15 }: { playing: boolean; visualizer?: boolean; max?: number }) {
+  const live = useLevelsActive(visualizer) && playing;
+  const refs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  // Con audio real, cada barra cambia su escala directamente (sin pasar por React).
+  useEffect(() => {
+    if (!live) return;
+    const stop = subscribeLevels((levels) => {
+      refs.current.forEach((el, i) => {
+        if (el) el.style.transform = `scaleY(${(3 + (levels[i] ?? 0) * (max - 3)) / max})`;
+      });
+    });
+    return () => {
+      stop();
+      refs.current.forEach((el) => el?.style.removeProperty("transform"));
+    };
+  }, [live, max]);
+
   return (
-    <span className={`bars ${playing && !live ? "playing" : ""} ${live ? "live" : ""}`} aria-hidden="true">
+    <span
+      className={`bars ${playing && !live ? "playing" : ""} ${live ? "live" : ""}`}
+      style={{ "--max": max } as CSSProperties}
+      aria-hidden="true"
+    >
       {[0, 1, 2, 3, 4].map((i) => (
         <span
           key={i}
-          style={
-            live
-              ? { height: `${3 + levels![i] * (max - 3)}px` }
-              : { animationDelay: `${i * -0.19}s`, animationDuration: `${0.7 + (i % 3) * 0.17}s` }
-          }
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          style={live ? undefined : { animationDelay: `${i * -0.19}s`, animationDuration: `${0.7 + (i % 3) * 0.17}s` }}
         />
       ))}
     </span>
@@ -191,36 +270,39 @@ export function Bars({ playing, levels, max = 15 }: { playing: boolean; levels?:
  * Texto que entra desde abajo al cambiar (título o línea de la letra) y, si
  * no cabe, se desliza como un letrero.
  */
-function SlideText({ text, className, progress }: { text: string; className: string; progress?: number }) {
+function SlideText({ text, className, driver }: { text: string; className: string; driver?: LineDriver }) {
   return (
     <span className={`slide-text ${className}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={text} {...slide}>
-          <Marquee text={text} progress={progress} innerClassName={className.includes("lyric") ? "lyric-fill" : undefined} />
+          <Marquee text={text} driver={driver} innerClassName={className.includes("lyric") ? "lyric-fill" : undefined} />
         </motion.span>
       </AnimatePresence>
     </span>
   );
 }
 
+/** Líneas de la letra sincronizada (o null si no hay). */
+function syncedLines(lyrics: Lyrics | null | undefined): LyricLine[] | null {
+  return lyrics?.status === "found" && lyrics.synced ? lyrics.lines : null;
+}
+
 /** Línea de la letra que suena ahora (o null si no hay letra sincronizada). */
 function useCurrentLyric(media: MediaState, lyrics: Lyrics | null | undefined) {
-  const position = useSmoothPosition(media) + LYRICS_LEAD_MS;
-  if (!lyrics || lyrics.status !== "found" || !lyrics.synced) return null;
-  const { index, progress } = currentLine(lyrics.lines, position);
-  const line = lyrics.lines[index]?.text;
-  if (index < 0) return null;
-  return { text: line || "♪", progress };
+  const lines = syncedLines(lyrics);
+  const { index, driver } = useLineTracker(media, lines);
+  if (!lines || index < 0) return null;
+  return { text: lines[index]?.text || "♪", driver };
 }
 
 /** Píldora: carátula + título (o la línea de la letra) + barras. */
 export function MediaCompact({
   media,
-  levels,
+  visualizer = false,
   lyrics,
 }: {
   media: MediaState;
-  levels?: number[] | null;
+  visualizer?: boolean;
   lyrics?: Lyrics | null;
 }) {
   const lyric = useCurrentLyric(media, lyrics);
@@ -230,9 +312,9 @@ export function MediaCompact({
       <SlideText
         className={`title ${lyric ? "lyric" : ""}`}
         text={lyric?.text ?? media.title}
-        progress={lyric?.progress}
+        driver={lyric?.driver}
       />
-      <Bars playing={media.playing} levels={levels} />
+      <Bars playing={media.playing} visualizer={visualizer} />
     </>
   );
 }
@@ -260,11 +342,25 @@ function WaveProgress({ progress, playing }: { progress: number; playing: boolea
 }
 
 /** Pausa instrumental: tres puntos que se encienden mientras dura. */
-function LyricDots({ progress }: { progress: number }) {
+function LyricDots({ driver }: { driver?: LineDriver }) {
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    if (!driver) return;
+    return driver.subscribe((p) => {
+      refs.current.forEach((el, i) => {
+        if (el) el.style.opacity = String(0.25 + 0.75 * Math.min(1, Math.max(0, p * 3 - i)));
+      });
+    });
+  }, [driver]);
   return (
-    <span className="lyric-dots" aria-label="Instrumental">
+    <span className={`lyric-dots ${driver ? "now" : ""}`} aria-label="Instrumental">
       {[0, 1, 2].map((i) => (
-        <i key={i} style={{ opacity: 0.25 + 0.75 * Math.min(1, Math.max(0, progress * 3 - i)) }} />
+        <i
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+        />
       ))}
     </span>
   );
@@ -280,9 +376,7 @@ const INTRO_MIN_MS = 2500;
  * mientras se canta y, si es larga, se desliza como un letrero. Al pulsar una
  * línea, la canción salta a ese momento.
  */
-function LyricsView({ media, lyrics }: { media: MediaState; lyrics: Lyrics }) {
-  const position = useSmoothPosition(media) + LYRICS_LEAD_MS;
-
+const LyricsView = memo(function LyricsView({ media, lyrics }: { media: MediaState; lyrics: Lyrics }) {
   if (lyrics.status === "loading") {
     return (
       <div className="lyrics state">
@@ -303,17 +397,19 @@ function LyricsView({ media, lyrics }: { media: MediaState; lyrics: Lyrics }) {
     );
   }
 
-  return <SyncedLyrics lines={lyrics.lines} position={position} />;
-}
+  return <SyncedLyrics media={media} lines={lyrics.lines} />;
+});
 
-function SyncedLyrics({ lines: raw, position }: { lines: LyricLine[]; position: number }) {
+const seek = (t: number) => invoke("media_seek", { positionMs: Math.max(0, t) }).catch(() => {});
+
+/** Solo se vuelve a dibujar al cambiar de línea; el resto va por el `driver`. */
+function SyncedLyrics({ media, lines: raw }: { media: MediaState; lines: LyricLine[] }) {
   // Intro larga: una "línea" vacía al principio para mostrar los puntos.
   const lines = useMemo(
     () => (raw.length && raw[0].t > INTRO_MIN_MS ? [{ t: 0, text: "" }, ...raw] : raw),
     [raw],
   );
-  const { index, progress } = currentLine(lines, position);
-  const seek = (t: number) => invoke("media_seek", { positionMs: Math.max(0, t) }).catch(() => {});
+  const { index, driver } = useLineTracker(media, lines);
 
   return (
     <div className="lyrics synced">
@@ -337,14 +433,9 @@ function SyncedLyrics({ lines: raw, position }: { lines: LyricLine[]; position: 
               onClick={() => seek(l.t)}
             >
               {!l.text ? (
-                <LyricDots progress={isNow ? progress : 0} />
+                <LyricDots driver={isNow ? driver : undefined} />
               ) : isNow ? (
-                <Marquee
-                  text={l.text}
-                  progress={progress}
-                  innerClassName="karaoke"
-                  innerStyle={{ "--p": `${progress * 100}%` } as CSSProperties}
-                />
+                <Marquee text={l.text} driver={driver} fill innerClassName="karaoke" />
               ) : (
                 <span className="lyric-text">{l.text}</span>
               )}
@@ -356,22 +447,36 @@ function SyncedLyrics({ lines: raw, position }: { lines: LyricLine[]; position: 
   );
 }
 
+/**
+ * Tiempo y barra de progreso. Es lo único que cambia cada medio segundo, así
+ * que va aparte: el resto de la tarjeta no se vuelve a dibujar.
+ */
+function ProgressRow({ media }: { media: MediaState }) {
+  const position = usePosition(media);
+  const progress = media.durationMs > 0 ? position / media.durationMs : 0;
+  return (
+    <div className="media-progress">
+      <span>{formatTime(position)}</span>
+      <WaveProgress progress={progress} playing={media.playing} />
+      <span>-{formatTime(Math.max(0, media.durationMs - position))}</span>
+    </div>
+  );
+}
+
 /** Tarjeta completa con controles (Island expandido). */
 export function MediaCard({
   media,
-  levels,
+  visualizer = false,
   lyrics,
   lyricsOpen = false,
   onToggleLyrics,
 }: {
   media: MediaState;
-  levels?: number[] | null;
+  visualizer?: boolean;
   lyrics?: Lyrics | null;
   lyricsOpen?: boolean;
   onToggleLyrics?: () => void;
 }) {
-  const position = usePosition(media);
-  const progress = media.durationMs > 0 ? position / media.durationMs : 0;
   const call = (cmd: string) => () => invoke(cmd).catch(() => {});
   const hasLyrics = lyrics && lyrics.status !== "none";
 
@@ -383,7 +488,7 @@ export function MediaCard({
           <SlideText className="title" text={media.title} />
           <span className="subtitle">{media.artist || media.album}</span>
           <span className="source">
-            <Bars playing={media.playing} levels={levels} max={10} /> {sourceName(media.source)}
+            <Bars playing={media.playing} visualizer={visualizer} max={10} /> {sourceName(media.source)}
           </span>
         </div>
         {lyrics && onToggleLyrics && (
@@ -420,13 +525,7 @@ export function MediaCard({
       </AnimatePresence>
 
       <div className="media-bottom">
-        {media.durationMs > 0 && (
-          <div className="media-progress">
-            <span>{formatTime(position)}</span>
-            <WaveProgress progress={progress} playing={media.playing} />
-            <span>-{formatTime(Math.max(0, media.durationMs - position))}</span>
-          </div>
-        )}
+        {media.durationMs > 0 && <ProgressRow media={media} />}
         <div className="controls">
           <motion.button whileTap={{ scale: 0.85 }} aria-label="Anterior" disabled={!media.canPrevious} onClick={call("media_previous")}>
             <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>

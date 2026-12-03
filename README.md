@@ -2,7 +2,7 @@
 
 Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
 
-**Versión 1.0.0.** Solo para Windows. [Descargar](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md)
+**Versión 1.0.1.** Solo para Windows. [Descargar](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md)
 
 Hecho con **Tauri v2**: backend en Rust (APIs nativas de Windows) e interfaz en React + TypeScript, con animaciones de resorte de [`motion`](https://motion.dev).
 
@@ -111,7 +111,7 @@ Desde *Configuración de Windows → Aplicaciones → Aplicaciones instaladas �
 | Acción | Cómo |
 |---|---|
 | Abrir el Island | Pasar el cursor por encima |
-| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o `mareola.exe --settings` |
+| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o volver a abrir Mareola desde el menú Inicio (si ya está abierta, abre sus Ajustes en vez de otra copia) |
 | Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
 | Ver la letra | Island abierto → botón de letra junto a la canción (se recuerda abierta) |
 | Saltar a una parte de la canción | Pulsar esa línea de la letra |
@@ -208,15 +208,18 @@ No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps anc
 La app oculta la barra de Windows mientras funciona y la restaura:
 
 - al salir desde el icono de la bandeja;
-- al apagar, reiniciar o cerrar sesión;
+- al apagar, reiniciar o cerrar sesión (y si el apagado se cancela, todo vuelve a como estaba);
+- al actualizar o desinstalar: el instalador le pide que se cierre ordenadamente;
 - si la app falla (*panic*);
 - al volver a abrirla, si la vez anterior se cerró de golpe.
 
-Si aun así te quedas sin barra, ejecuta:
+Si aun así te quedas sin barra, abre Mareola y ciérrala desde la bandeja, o ejecuta su modo de rescate (no abre nada, solo devuelve la barra):
 
 ```powershell
-.\scripts\restaurar-barra.ps1
+& "$env:LOCALAPPDATA\Mareola\mareola.exe" --restaurar-barra
 ```
+
+Desde el código fuente también sirve `.\scripts\restaurar-barra.ps1`.
 
 ---
 

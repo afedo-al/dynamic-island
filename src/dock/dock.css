@@ -347,7 +347,7 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: spin-angle 6s linear infinite;
+  animation: spin-angle 6s steps(120) infinite; /* por pasos: repinta ~20 veces/s, no 60 */
   pointer-events: none;
   z-index: 3;
 }
@@ -426,14 +426,16 @@
   width: 140%;
   height: 34px;
   border-radius: 50%;
-  filter: blur(16px);
+  /* Degradado suave en vez de filter: blur (que se recalcula al moverse). */
+  background: radial-gradient(closest-side, var(--c), color-mix(in srgb, var(--c) 45%, transparent) 50%, transparent);
+  scale: 1 1.7;
   opacity: 0.6;
   animation: dock-wave 10s ease-in-out infinite alternate;
 }
 
-.dock-aurora.d1 { top: -8px; background: #22d3ee; }
-.dock-aurora.d2 { top: 14px; background: #a855f7; animation-delay: -3s; opacity: 0.5; }
-.dock-aurora.d3 { top: 34px; background: #34d399; animation-delay: -6s; opacity: 0.4; }
+.dock-aurora.d1 { top: -8px; --c: #22d3ee; }
+.dock-aurora.d2 { top: 14px; --c: #a855f7; animation-delay: -3s; opacity: 0.5; }
+.dock-aurora.d3 { top: 34px; --c: #34d399; animation-delay: -6s; opacity: 0.4; }
 
 @keyframes dock-wave {
   0% { transform: translateX(-10%) scaleY(0.8); }

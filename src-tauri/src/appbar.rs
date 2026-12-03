@@ -231,7 +231,6 @@ fn start_watcher(app: AppHandle) {
             for (label, (dock, screen)) in docks {
                 let (shown, since) = state.entry(label.clone()).or_insert((false, None));
                 let on_monitor = p.x >= screen.left && p.x < screen.right && p.y >= screen.top && p.y < screen.bottom;
-                // Aparece al apoyar el cursor en el borde; se va al alejarse del dock.
                 // Cursor: aparece al apoyarlo en el borde; se va al alejarse del dock.
                 let cursor = on_monitor && if *shown { p.y >= dock.top - 24 } else { p.y >= screen.bottom - 2 };
                 // Modo inteligente: además, visible siempre que ninguna ventana lo tape.

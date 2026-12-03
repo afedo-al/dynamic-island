@@ -8,6 +8,7 @@
 //!
 //! Solo funciona en la versión instalada (en desarrollo no se busca nada).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -96,7 +97,19 @@ fn progress(app: &AppHandle, title: &str, value: Option<f64>) {
     let _ = app.emit_to("island", "activity-upsert", activity);
 }
 
+/// Hay una instalación en curso (desde el Island o desde Ajustes).
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+
 async fn install(app: &AppHandle) -> Result<(), String> {
+    if INSTALLING.swap(true, Ordering::SeqCst) {
+        return Err("ya se está instalando".into());
+    }
+    let result = install_inner(app).await;
+    INSTALLING.store(false, Ordering::SeqCst);
+    result
+}
+
+async fn install_inner(app: &AppHandle) -> Result<(), String> {
     let update = app
         .updater()
         .map_err(|e| e.to_string())?
@@ -108,12 +121,18 @@ async fn install(app: &AppHandle) -> Result<(), String> {
     let title = format!("Descargando Mareola {}", update.version);
     progress(app, &title, Some(0.0));
     let mut done: usize = 0;
+    let mut shown_percent = 0u64;
     let bytes = update
         .download(
             |chunk, total| {
                 done += chunk;
                 if let Some(total) = total.filter(|t| *t > 0) {
-                    progress(app, &title, Some(done as f64 / total as f64));
+                    // Avisar solo cuando sube el porcentaje (no en cada trozo).
+                    let percent = (done as u64 * 100 / total).min(100);
+                    if percent > shown_percent {
+                        shown_percent = percent;
+                        progress(app, &title, Some(percent as f64 / 100.0));
+                    }
                 }
             },
             || {},

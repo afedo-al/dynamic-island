@@ -2,6 +2,23 @@
 
 Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-02
+
+### Rendimiento
+- Mucho más fluido: con la píldora y música sonando gasta unas 4 veces menos CPU.
+  - Las barras del visualizador y la letra ya no vuelven a dibujar el Island entero en cada fotograma.
+  - Los fondos ya no usan desenfoques en vivo.
+  - El reloj se actualiza por minutos, salvo cuando hace falta el segundero.
+  - El Pomodoro se actualiza una vez por segundo en vez de cuatro.
+
+### Arreglos
+- Actualizar o desinstalar ya no puede dejar oculta la barra de tareas: el instalador pide a Mareola que se cierre ordenadamente y, si no responde, usa su nuevo modo de rescate (`mareola.exe --restaurar-barra`).
+- Si un apagado se cancela (otra app lo impide), el dock y la barra oculta vuelven a su sitio.
+- Abrir Mareola cuando ya está abierta ya no arranca una segunda copia: abre los Ajustes de la que ya funciona.
+- Si no hay conexión al empezar una canción, la letra se vuelve a buscar sola.
+- La línea de la letra que se va de la píldora ya no salta al principio mientras desaparece.
+- El aviso de descarga de una actualización ya no se actualiza en cada trozo descargado, y no se puede lanzar dos veces la misma instalación.
+
 ## [1.0.0] - 2026-12-02
 
 Primera versión pública.

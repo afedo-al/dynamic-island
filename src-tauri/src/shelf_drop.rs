@@ -131,6 +131,9 @@ unsafe fn ensure(app: &AppHandle) {
     let _ = EnumChildWindows(Some(top), Some(collect), LPARAM(&mut windows as *mut Vec<HWND> as isize));
 
     let Ok(mut registered) = REGISTERED.lock() else { return };
+    // Olvidar ventanas que ya no existen (o que ya no son del Island): así un
+    // identificador reutilizado por una ventana nueva vuelve a registrarse.
+    registered.retain(|raw| windows.iter().any(|h| h.0 as isize == *raw));
     for hwnd in windows {
         let key = hwnd.0 as isize;
         if registered.contains(&key) {

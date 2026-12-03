@@ -1,6 +1,6 @@
 [package]
 name = "mareola"
-version = "1.0.0"
+version = "1.0.1"
 description = "Island adaptable + dock para Windows"
 license = "MIT"
 edition = "2021"
@@ -17,6 +17,7 @@ png = "0.17"
 base64 = "0.22"
 windows-core = "0.61"
 tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2"
 
 [dependencies.windows]
 version = "0.61"

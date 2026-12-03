@@ -3,13 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../shared/useSettings";
 import { useTauriEvent } from "../shared/useTauriEvent";
 
-/** 5 bandas (graves → agudos) del audio real, 0..1. */
-export function useAudioLevels(): number[] | null {
-  const [levels, setLevels] = useState<number[] | null>(null);
-  useTauriEvent<number[]>("audio-levels", (l) => setLevels(l.some((v) => v > 0.01) ? l : null));
-  return levels;
-}
-
 export interface Hud {
   kind: "volume" | "brightness";
   /** 0..1 */
