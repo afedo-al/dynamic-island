@@ -36,6 +36,19 @@ El Island muestra en la parte de arriba de la pantalla lo que pasa en cada momen
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td><img src="docs/screenshots/pill-live.png" width="290" alt="Píldora de música en diseño Actividad: título arriba y hora, artista y batería debajo"></td>
+    <td><img src="docs/screenshots/pill-player.png" width="290" alt="Píldora de música en diseño Reproductor: hora y batería a la derecha y barra de progreso"></td>
+    <td><img src="docs/screenshots/pill-notch.png" width="290" alt="Píldora en forma de muesca pegada al borde de arriba con borde de neón"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Actividad</b> · hora y batería con música</sub></td>
+    <td align="center"><sub><b>Reproductor</b> · con avance de la canción</sub></td>
+    <td align="center"><sub><b>Muesca</b> · pegada arriba</sub></td>
+  </tr>
+</table>
+
 <img src="docs/screenshots/dock.png" width="800" alt="El dock con apps ancladas, accesos rápidos y zona de estado">
 
 <sub>Capturas generadas con datos de ejemplo (canción, letra e iconos ficticios).</sub>
@@ -97,13 +110,22 @@ La píldora cambia según lo más importante en cada momento:
 | Estado | Qué muestra |
 |---|---|
 | **Reposo** | Hora (los dígitos ruedan al cambiar), batería y clima |
-| **Música** | Carátula, título o **la línea de la letra que suena** (si no cabe, se desliza como un letrero) y un **visualizador que reacciona al audio real** |
+| **Música** | Carátula, título o **la línea de la letra que suena** (si no cabe, se desliza como un letrero), un **visualizador que reacciona al audio real** y, si quieres, **la hora y la batería** |
 | **Actividad** | Descargas, compilaciones, Pomodoro… con su progreso y botones |
 | **Volumen y brillo** | Indicador propio que sustituye al de Windows |
 | **Cargador** | Una batería que se llena al conectarlo |
 | **Dispositivos** | Aviso al conectar o retirar un USB y al cambiar la salida de audio |
 | **Batería baja** | Aviso al bajar del nivel elegido y cada 5 % menos |
 | **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
+
+Con música, la píldora tiene dos diseños:
+
+- **Actividad**: título arriba; hora, artista y batería debajo, como una actividad en vivo del teléfono.
+- **Reproductor**: título y artista a la izquierda, hora y batería a la derecha, y una barra fina con el avance de la canción.
+
+La batería se ve como en una barra de estado: el porcentaje va dentro del icono, que se pone verde al cargar y rojo cuando queda poca.
+
+Hay tres **formas**: *Píldora* (flota bajo el borde), *Muesca* (pegada arriba, con curvas suaves que la unen al borde de la pantalla, como la de un teléfono) y *Suave* (esquinas menos redondas). Las tres funcionan con los 10 estilos.
 
 Al **pasar el cursor** se abre con cinco pestañas:
 
@@ -148,7 +170,7 @@ Los cambios se aplican al momento y se guardan en `%APPDATA%\Mareola\settings.js
 | Sección | Opciones |
 |---|---|
 | **Apariencia** | Tema oscuro, claro o automático, color de acento, animaciones completas o reducidas |
-| **Island** | 10 estilos (Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla, Terminal), 3 formas (Píldora, Muesca, Suave), widgets, letra en la píldora, visualizador, avisos, clima |
+| **Island** | 10 estilos (Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla, Terminal), 3 formas (Píldora, Muesca, Suave), hora y batería con música (diseño Actividad o Reproductor), widgets, letra en la píldora, visualizador, avisos, clima |
 | **Dock** | 8 estilos (Vidrio, Sólido, Minimal, Neón, Holo, Aurora, Ambiente, Escarcha), 3 formas (Flotante, Barra completa, Cápsulas), modo, multimonitor, vista previa |
 
 Cada módulo se puede activar o desactivar por separado.
@@ -356,7 +378,15 @@ npm run tauri build    # instalador en src-tauri\target\release\bundle\nsis
 | `npm run check:rust` | `rustfmt` y Clippy sin avisos |
 | `npm run format` | Corrige el formato y lo que Biome sabe arreglar |
 
-**Escaparate.** Con `npm run dev` en marcha, `http://localhost:1420/showcase.html?view=island&open=now` muestra el Island (o `view=dock`, el dock) con un backend simulado y datos de ejemplo, sin tocar el sistema. Es lo que se usa para las capturas y el GIF de este README. `open` admite `today`, `now`, `calendar`, `files` y `control`; `style`, cualquier estilo del Island.
+**Escaparate.** Con `npm run dev` en marcha, `http://localhost:1420/showcase.html?view=island&open=now` muestra el Island (o `view=dock`, el dock) con un backend simulado y datos de ejemplo, sin tocar el sistema. Es lo que se usa para las capturas y el GIF de este README. Parámetros:
+
+| Parámetro | Valores |
+|---|---|
+| `open` | `today`, `now`, `calendar`, `files` o `control` |
+| `style` | Cualquier estilo del Island (`classic`, `glass`, `neon`…) |
+| `shape` | `pill`, `notch` o `squircle` |
+| `layout` | Diseño de la píldora de música: `live` o `player` |
+| `battery`, `charging`, `paused`, `lyrics` | Nivel de batería (0–100), cargando, música en pausa y letra abierta |
 
 > Detener `tauri dev` cierra la app de golpe. Si la barra de Windows queda oculta, ejecuta `.\scripts\restaurar-barra.ps1`.
 
