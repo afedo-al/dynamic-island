@@ -1,146 +1,143 @@
+<div align="center">
+
 # Mareola
 
-Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
+**Un Island dinámico y un dock para Windows.**<br>
+El Island muestra en la parte de arriba de la pantalla lo que pasa en cada momento: música, descargas, temporizadores y avisos. El dock sustituye a la barra de tareas.
 
-**Versión 1.0.1.** Solo para Windows. [Descargar](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md)
+[![Última versión](https://img.shields.io/github/v/release/afedo-al/mareola?label=versi%C3%B3n&color=7c5cff)](https://github.com/afedo-al/mareola/releases/latest)
+[![Descargas](https://img.shields.io/github/downloads/afedo-al/mareola/total?label=descargas&color=22c55e)](https://github.com/afedo-al/mareola/releases)
+[![CI](https://github.com/afedo-al/mareola/actions/workflows/ci.yml/badge.svg)](https://github.com/afedo-al/mareola/actions/workflows/ci.yml)
+[![Release](https://github.com/afedo-al/mareola/actions/workflows/release.yml/badge.svg)](https://github.com/afedo-al/mareola/actions/workflows/release.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)
+![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)
 
-Hecho con **Tauri v2**: backend en Rust (APIs nativas de Windows) e interfaz en React + TypeScript, con animaciones de resorte de [`motion`](https://motion.dev).
+[**Descargar**](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md) · [API local](#api-local) · [Desarrollo](#desarrollo)
 
-> Proyecto independiente. No está afiliado a Apple, Microsoft, Spotify ni a ningún otro de los servicios o apps que se mencionan. Algunas funciones se inspiran en ideas de otros proyectos de escritorio (como Bloom), pero el código, los textos, los iconos y el diseño de este repositorio son propios.
+</div>
 
-<!-- Añadir aquí capturas o un GIF del Island y del dock antes de publicar. -->
+<!-- Capturas: añadir aquí un GIF del Island y del dock (docs/demo.gif). -->
 
 ---
 
-## Índice
+## Por qué Mareola
 
-- [Características](#características)
-- [Requisitos](#requisitos)
+- **Nativa y ligera.** El backend está en Rust y usa directamente las APIs de Windows (SMTC, WASAPI, DWM, AppBar y WMI). No es Electron: la interfaz corre en WebView2, que ya viene con el sistema.
+- **Fluida.** Las animaciones son de resorte. Lo que cambia en cada fotograma (visualizador, letra, progreso) se dibuja fuera del ciclo de React, así que en reposo apenas usa CPU.
+- **Segura con tu escritorio.** La barra de Windows se restaura siempre: al salir, al apagar, al actualizar, si la app falla e incluso tras un cierre forzado.
+- **Privada.** No pide cuenta ni recoge analíticas o telemetría. Solo se conecta a tres servicios, y dos de ellos se pueden desactivar.
+- **Extensible.** Tiene una API HTTP local para que cualquier script o app muestre actividades con progreso y botones.
+
+---
+
+## Contenido
+
 - [Instalación](#instalación)
-- [Cómo se usa](#cómo-se-usa)
+- [Funciones](#funciones)
+- [Uso](#uso)
 - [Personalización](#personalización)
-- [API local: el Island para cualquier app](#api-local-el-island-para-cualquier-app)
+- [API local](#api-local)
 - [Privacidad](#privacidad)
-- [Si te quedas sin barra de tareas](#si-te-quedas-sin-barra-de-tareas)
+- [Solución de problemas](#solución-de-problemas)
+- [Arquitectura](#arquitectura)
 - [Desarrollo](#desarrollo)
 - [Limitaciones conocidas](#limitaciones-conocidas)
-
----
-
-## Características
-
-### Island
-
-La píldora cambia de forma según lo más importante en cada momento:
-
-| Estado | Qué muestra |
-|---|---|
-| **Reposo** | Hora (con dígitos que ruedan), batería y clima |
-| **Música** | Carátula, título o **la línea de la letra que suena** (si no cabe, se desliza como un letrero), y un **visualizador que reacciona al audio real** |
-| **Actividad** | Descargas, builds, Pomodoro… con su progreso y botones de acción |
-| **Volumen / brillo** | Una barra con el nivel al cambiarlos (sustituye al indicador de Windows) |
-| **Cargador** | Una batería que se llena al conectarlo |
-| **Dispositivos** | Aviso al conectar o retirar un USB y al cambiar la salida de audio (auriculares, Bluetooth…) |
-| **Batería baja** | Aviso al bajar del nivel elegido y cada 5 % menos |
-| **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
-
-Al **pasar el cursor** se expande con cinco pestañas:
-
-- **Hoy**: tu día de un vistazo, con fecha, ciudad, clima con máxima y mínima, la semana con hoy resaltado, tareas pendientes y la siguiente. Debajo, **dos widgets a elegir** (clima, reloj mundial, fase de la luna, batería, sistema, Pomodoro o siguiente tarea) y la **lista de tareas**, con hora opcional y **recordatorio**: a su hora, el Island la muestra con los botones *Hecho* y *+10 min*.
-- **Música**: reproductor (anterior, play/pausa, siguiente), barra de progreso en forma de onda, **letra sincronizada tipo karaoke** (la línea que suena se llena de color, las largas se deslizan, las pausas instrumentales se ven como puntos y **al pulsar una línea la canción salta a ella**) y actividades.
-- **Agenda**: calendario del mes y temporizador **Pomodoro** (25/5 min) con confeti al terminar.
-- **Archivos**: **arrastra archivos al Island** para tenerlos a mano y **arrástralos después a cualquier app**.
-- **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
-
-Fuera de la píldora, los clics pasan a la ventana de abajo: el Island no estorba. En **pantalla completa** (juegos, vídeos, presentaciones: ventanas sin barra de título que cubren todo el monitor) se aparta hacia arriba; al llevar el cursor al borde superior vuelve a aparecer. Una ventana maximizada normal no cuenta como pantalla completa.
-
-### Dock
-
-- Ventanas abiertas en tiempo real, agrupadas por app, con sus iconos (también los de apps de la Microsoft Store).
-- **Apps ancladas**, que se abren aunque estén cerradas.
-- **Vista previa en vivo** de las ventanas al dejar el cursor sobre un icono.
-- **Un dock en cada monitor**, con las ventanas de esa pantalla.
-- **Zona de estado**: Wi-Fi, volumen, batería y reloj (abren los paneles de Windows).
-- **Accesos rápidos**: Descargas, Documentos y Papelera.
-- **Win + 1…9** abre la app N del dock.
-- Modos: **fijo** (reserva su espacio, como la barra de Windows), **inteligente** (se esconde solo cuando una ventana lo tapa) o **auto-ocultar**. En pantalla completa se aparta.
-- Magnificación al pasar el cursor, brillo que se desliza bajo la app activa y entrada en cascada.
-- Clic: enfocar, restaurar o minimizar. Clic central: cerrar. Clic derecho: menú con ventanas, *Abrir otra*, *Anclar/Desanclar* y *Cerrar*.
-
-### Primera vez
-
-Al abrirla por primera vez aparece una **bienvenida** que pregunta si el dock debe reemplazar a la barra de Windows, cómo se comporta, si la app se encarga de las teclas de volumen y si debe abrirse al iniciar Windows. **Nada del sistema se toca antes de elegirlo.** Se puede volver a ver desde Ajustes → General.
-
-### Personalización
-
-- **Tema**: oscuro, claro o automático (sigue a Windows), y color de acento.
-- **10 estilos de Island**: Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla y Terminal.
-- **3 formas de Island**: Píldora flotante, Muesca (pegada arriba, como en un portátil) y Suave.
-- **8 estilos de dock**: Vidrio, Sólido, Minimal, Neón, Holo, Aurora, Ambiente (del color de la carátula) y Escarcha.
-- **3 formas de dock**: Flotante, Barra completa (de lado a lado) y Cápsulas (burbujas separadas).
-- **Animaciones** completas o reducidas.
-- Cada módulo se puede activar o desactivar por separado.
-
----
-
-## Requisitos
-
-- **Windows 11** (probado). Windows 10 debería funcionar, pero no se ha probado.
-- WebView2: ya viene con Windows 11.
+- [Licencia](#licencia)
 
 ---
 
 ## Instalación
 
-1. Descarga `Mareola_x.y.z_x64-setup.exe` de la [última versión](https://github.com/afedo-al/mareola/releases/latest).
-2. Ábrelo. Como el instalador aún no tiene firma de código, Windows puede mostrar **«Windows protegió tu PC»**: pulsa *Más información → Ejecutar de todos modos*.
-3. Al abrir Mareola por primera vez, la bienvenida te pregunta qué quieres que haga.
+| | |
+|---|---|
+| **Sistema** | Windows 11 (probado). Windows 10 debería funcionar, pero no se ha probado. |
+| **Dependencias** | WebView2, que ya viene con Windows 11. |
+| **Instalador** | `Mareola_x.y.z_x64-setup.exe` en la [última versión](https://github.com/afedo-al/mareola/releases/latest). |
 
-### Actualizaciones
+1. Descarga y abre el instalador.
+2. El instalador todavía no tiene firma de código, así que Windows puede mostrar el aviso **«Windows protegió tu PC»**. Pulsa *Más información → Ejecutar de todos modos*.
+3. La primera vez que se abre, Mareola muestra una **bienvenida** donde eliges qué puede tocar: reemplazar la barra, el modo del dock, las teclas de volumen y si se abre al iniciar Windows. **No cambia nada del sistema hasta que lo eliges.**
 
-Mareola busca versiones nuevas al arrancar y cada 6 horas. Cuando hay una, el Island lo avisa con el botón **Actualizar**; también puedes buscarlas en Ajustes → General → *Actualizaciones*. Las actualizaciones van firmadas: la app solo instala las publicadas por este repositorio.
+**Actualizaciones.** Mareola busca versiones nuevas al arrancar y cada 6 horas. Cuando hay una, el Island lo avisa con el botón *Actualizar*. También puedes buscarlas en *Ajustes → General → Actualizaciones*. Los paquetes van firmados con minisign y la app rechaza cualquiera que no venga de este repositorio.
 
-### Desinstalar
-
-Desde *Configuración de Windows → Aplicaciones → Aplicaciones instaladas → Mareola*. La barra de Windows vuelve a la normalidad al cerrar la app.
+**Desinstalar.** Desde *Configuración → Aplicaciones → Aplicaciones instaladas → Mareola*. El desinstalador cierra la app de forma ordenada y deja la barra de Windows como estaba.
 
 ---
 
-## Cómo se usa
+## Funciones
+
+### Island
+
+La píldora cambia según lo más importante en cada momento:
+
+| Estado | Qué muestra |
+|---|---|
+| **Reposo** | Hora (los dígitos ruedan al cambiar), batería y clima |
+| **Música** | Carátula, título o **la línea de la letra que suena** (si no cabe, se desliza como un letrero) y un **visualizador que reacciona al audio real** |
+| **Actividad** | Descargas, compilaciones, Pomodoro… con su progreso y botones |
+| **Volumen y brillo** | Indicador propio que sustituye al de Windows |
+| **Cargador** | Una batería que se llena al conectarlo |
+| **Dispositivos** | Aviso al conectar o retirar un USB y al cambiar la salida de audio |
+| **Batería baja** | Aviso al bajar del nivel elegido y cada 5 % menos |
+| **Satélite** | Si hay dos cosas a la vez, la segunda sale en una burbuja al lado |
+
+Al **pasar el cursor** se abre con cinco pestañas:
+
+- **Hoy**: fecha, clima, la semana, dos widgets a elegir y la lista de tareas con **recordatorios**. Cuando llega la hora, el Island la muestra con los botones *Hecho* y *+10 min*.
+- **Música**: controles, barra de progreso en forma de onda y **letra sincronizada tipo karaoke**. La línea que suena se llena de color, las pausas instrumentales se ven como puntos y **al pulsar una línea la canción salta a ella**.
+- **Agenda**: calendario del mes y temporizador **Pomodoro**.
+- **Archivos**: suelta archivos sobre el Island para tenerlos a mano y **arrástralos después a cualquier app**.
+- **Control**: volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM.
+
+Fuera de la píldora, los clics pasan a la ventana de abajo. En **pantalla completa** (juegos, vídeos, presentaciones) el Island se aparta y vuelve al llevar el cursor al borde superior.
+
+### Dock
+
+- Muestra las ventanas abiertas en tiempo real, agrupadas por app, también las de la Microsoft Store.
+- **Apps ancladas** y **vista previa en vivo** de cada ventana.
+- **Un dock por monitor**, cada uno con las ventanas de su pantalla.
+- **Zona de estado** (Wi-Fi, volumen, batería y reloj) y **accesos rápidos** (Descargas, Documentos y Papelera).
+- Tres modos: **fijo**, **inteligente** (se esconde cuando una ventana lo tapa) y **auto-ocultar**.
+- **Win + 1…9** para abrir apps y clic central para cerrar ventanas.
+
+---
+
+## Uso
 
 | Acción | Cómo |
 |---|---|
 | Abrir el Island | Pasar el cursor por encima |
-| Abrir Ajustes | Engranaje del Island, icono de la bandeja → *Ajustes…*, o volver a abrir Mareola desde el menú Inicio (si ya está abierta, abre sus Ajustes en vez de otra copia) |
-| Abrir con Windows | Ajustes → General → *Abrir al iniciar Windows* (solo en la versión instalada) |
-| Ver la letra | Island abierto → botón de letra junto a la canción (se recuerda abierta) |
+| Abrir Ajustes | Engranaje del Island, menú de la bandeja o volver a abrir Mareola (no se abre otra copia) |
+| Ver la letra | Pestaña Música → botón de letra (se recuerda si la dejas abierta) |
 | Saltar a una parte de la canción | Pulsar esa línea de la letra |
-| Guardar archivos en el Island | Arrastrarlos sobre la píldora (uno o varios) |
-| Sacar un archivo del Island | Arrastrarlo desde la pestaña Archivos a cualquier app |
+| Guardar archivos | Soltarlos sobre la píldora |
 | Abrir la app N del dock | `Win` + `1`…`9` |
 | Cerrar una ventana desde el dock | Clic central sobre su icono |
-| Salir | Icono de la bandeja → *Salir* (restaura la barra de Windows) |
+| Salir | Bandeja → *Salir* (restaura la barra de Windows) |
 
 ---
 
 ## Personalización
 
-Todos los ajustes están en **Ajustes** y se aplican al momento. Se guardan en `%APPDATA%\Mareola\settings.json`.
+Los cambios se aplican al momento y se guardan en `%APPDATA%\Mareola\settings.json`.
 
 | Sección | Opciones |
 |---|---|
-| **General** | Tema, color de acento, estilo y forma del Island, estilo y forma del dock, animaciones, abrir al iniciar Windows, volver a ver la bienvenida, reloj de 24 h |
-| **Island** | Visualizador y brillo ambiental, widgets de «Hoy» y ciudad del reloj mundial, letra (y letra en la píldora), indicadores de volumen y brillo, reemplazar el indicador de Windows, avisos de dispositivos, nivel de batería baja, apartarse en pantalla completa, ciudad y unidad del clima, recordar archivos |
-| **Dock** | Ocultar la barra de Windows, modo (fijo, inteligente o auto-ocultar), atajos Win+número, dock en todos los monitores, solo las ventanas de cada monitor, vista previa, accesos rápidos, zona de estado |
+| **Apariencia** | Tema oscuro, claro o automático, color de acento, animaciones completas o reducidas |
+| **Island** | 10 estilos (Clásico, Vidrio, Neón, Aurora, Holo, Contorno, Degradado, Atardecer, Perla, Terminal), 3 formas (Píldora, Muesca, Suave), widgets, letra en la píldora, visualizador, avisos, clima |
+| **Dock** | 8 estilos (Vidrio, Sólido, Minimal, Neón, Holo, Aurora, Ambiente, Escarcha), 3 formas (Flotante, Barra completa, Cápsulas), modo, multimonitor, vista previa |
+
+Cada módulo se puede activar o desactivar por separado.
 
 ---
 
-## API local: el Island para cualquier app
+## API local
 
-Cualquier programa o script puede mostrar cosas en el Island con una petición HTTP a `127.0.0.1:47800`. Solo escucha en tu equipo y rechaza peticiones hechas desde páginas web.
+Cualquier programa puede mostrar actividades en el Island con una petición HTTP a `127.0.0.1:47800`. Solo escucha en el propio equipo y rechaza peticiones que vengan de páginas web.
 
 ```powershell
-# Mostrar o actualizar una actividad
+# Crear o actualizar una actividad
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity -ContentType "application/json" `
   -Body '{"id":"build","title":"Compilando proyecto","progress":0.4,"icon":"⚙","priority":5,"ttl":60}'
 
@@ -153,159 +150,213 @@ curl -X POST http://127.0.0.1:47800/activity -H "Content-Type: application/json"
   -d '{"id":"tests","title":"Tests en curso","progress":0.7,"accent":"#22c55e"}'
 ```
 
-| Campo | Tipo | Notas |
-|---|---|---|
-| `id` | texto | **Obligatorio.** Si se repite, actualiza la actividad. Letras, números, `-` `_` `.` `:` |
-| `title` | texto | **Obligatorio.** Máx. 80 caracteres |
-| `subtitle` | texto | Opcional |
-| `source` | texto | Nombre de la app que la envía |
-| `icon` | texto | Emoji o 1–4 caracteres |
-| `progress` | 0–1 | Anillo o barra de progreso |
-| `priority` | -100–100 | La más alta ocupa la píldora; > 0 se impone a la música |
-| `ttl` | segundos | Se borra sola pasado ese tiempo |
-| `accent` | `#RRGGBB` | Color |
-| `actions` | lista | Hasta 3 botones `{"id":"…","label":"…"}` |
+<details>
+<summary><b>Referencia completa</b></summary>
 
-### Botones de acción
-
-```powershell
-# 1. Publicar una actividad con botones
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity -ContentType "application/json" `
-  -Body '{"id":"deploy","title":"Build listo","actions":[{"id":"ok","label":"Desplegar"},{"id":"no","label":"Luego"}]}'
-
-# 2. Preguntar qué botones se pulsaron (devuelve y vacía la lista)
-Invoke-RestMethod http://127.0.0.1:47800/activity/deploy/actions
-# → { "actions": ["ok"] }
-```
+#### Rutas
 
 | Ruta | Qué hace |
 |---|---|
 | `POST /activity` | Crea o actualiza una actividad |
 | `DELETE /activity/<id>` | La quita |
-| `GET /activity/<id>/actions` | Botones pulsados desde la última consulta |
-| `GET /health` | Comprobar que la app está en marcha |
+| `GET /activity/<id>/actions` | Devuelve los botones pulsados desde la última consulta y vacía la lista |
+| `GET /health` | Comprueba que la app está en marcha |
 
-Para ver una demo: `.\scripts\demo.ps1`.
+#### Campos
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | texto | **Obligatorio.** Si se repite, actualiza la actividad. Letras, números, `-` `_` `.` `:` |
+| `title` | texto | **Obligatorio.** Máximo 80 caracteres |
+| `subtitle` | texto | Opcional |
+| `source` | texto | Nombre de la app que la envía |
+| `icon` | texto | Emoji o de 1 a 4 caracteres |
+| `progress` | 0–1 | Anillo o barra de progreso |
+| `priority` | -100–100 | La más alta ocupa la píldora; con más de 0 se impone a la música |
+| `ttl` | segundos | Se borra sola pasado ese tiempo |
+| `accent` | `#RRGGBB` | Color |
+| `actions` | lista | Hasta 3 botones `{"id":"…","label":"…"}` |
+
+#### Botones de acción
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47800/activity -ContentType "application/json" `
+  -Body '{"id":"deploy","title":"Build listo","actions":[{"id":"ok","label":"Desplegar"},{"id":"no","label":"Luego"}]}'
+
+Invoke-RestMethod http://127.0.0.1:47800/activity/deploy/actions   # → { "actions": ["ok"] }
+```
+
+Para ver una demostración: `.\scripts\demo.ps1`.
+
+</details>
 
 ---
 
 ## Privacidad
 
-Todo funciona en tu equipo. Solo tres cosas se conectan a internet (el clima y la letra se pueden desactivar):
+Todo funciona en el equipo. Solo estas tres funciones se conectan a internet:
 
-| Función | Servicio | Qué se envía |
-|---|---|---|
-| Clima | [Open-Meteo](https://open-meteo.com) | El nombre de la ciudad al buscarla y sus coordenadas |
-| Letra | [LRCLIB](https://lrclib.net) | Título, artista, álbum y duración de la canción |
-| Actualizaciones | GitHub | Nada: solo se descarga el aviso de la última versión |
+| Función | Servicio | Qué se envía | Se puede desactivar |
+|---|---|---|---|
+| Clima | [Open-Meteo](https://open-meteo.com) | Nombre de la ciudad al buscarla y sus coordenadas | Sí |
+| Letra | [LRCLIB](https://lrclib.net) | Título, artista, álbum y duración de la canción | Sí |
+| Actualizaciones | GitHub Releases | Nada: solo descarga el aviso de la última versión | — |
 
-No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps ancladas, archivos guardados) están en `%APPDATA%\Mareola\`.
+La política de seguridad (CSP) de la interfaz solo le permite conectarse a Open-Meteo y LRCLIB. Los datos locales están en `%APPDATA%\Mareola\`.
 
 ---
 
-## Si te quedas sin barra de tareas
+## Solución de problemas
 
-La app oculta la barra de Windows mientras funciona y la restaura:
+<details>
+<summary><b>Me he quedado sin barra de tareas</b></summary>
 
-- al salir desde el icono de la bandeja;
-- al apagar, reiniciar o cerrar sesión (y si el apagado se cancela, todo vuelve a como estaba);
-- al actualizar o desinstalar: el instalador le pide que se cierre ordenadamente;
-- si la app falla (*panic*);
-- al volver a abrirla, si la vez anterior se cerró de golpe.
+Mareola oculta la barra de Windows mientras funciona y la restaura:
 
-Si aun así te quedas sin barra, abre Mareola y ciérrala desde la bandeja, o ejecuta su modo de rescate (no abre nada, solo devuelve la barra):
+- al salir desde la bandeja;
+- al apagar, reiniciar o cerrar sesión (si el apagado se cancela, todo vuelve a como estaba);
+- al actualizar o desinstalar, porque el instalador le pide que se cierre de forma ordenada;
+- si la app falla;
+- al volver a abrirla, si la última vez se cerró de golpe.
+
+Si aun así la barra no vuelve, usa el modo de rescate. No abre la app; solo restaura la barra:
 
 ```powershell
 & "$env:LOCALAPPDATA\Mareola\mareola.exe" --restaurar-barra
 ```
 
-Desde el código fuente también sirve `.\scripts\restaurar-barra.ps1`.
+</details>
+
+<details>
+<summary><b>Windows bloquea el instalador</b></summary>
+
+El instalador aún no tiene firma de código (Authenticode). Pulsa *Más información → Ejecutar de todos modos*. Las actualizaciones automáticas sí van firmadas, con la clave de este repositorio.
+
+</details>
+
+<details>
+<summary><b>No aparece la letra</b></summary>
+
+La letra viene de LRCLIB y no todas las canciones la tienen sincronizada. Si no había conexión al empezar la canción, Mareola vuelve a intentarlo sola.
+
+</details>
 
 ---
 
-## Desarrollo
+## Arquitectura
 
-### Requisitos
-
-- Node.js
-- [Rust](https://rustup.rs)
-- Visual Studio Build Tools con "Desarrollo para el escritorio con C++"
-
-### Comandos
-
-```powershell
-npm install              # dependencias
-npm run tauri dev        # modo desarrollo
-npm run tauri build      # instalador en src-tauri\target\release\bundle\nsis
+```mermaid
+flowchart LR
+    subgraph Windows
+        SMTC[SMTC<br>música]
+        WASAPI[WASAPI<br>loopback]
+        Shell[Shell / DWM<br>ventanas y AppBar]
+        Sys[WMI · Batería<br>Radios · USB]
+    end
+    subgraph Rust["Backend (Rust)"]
+        Core[Servicios nativos]
+        API[API HTTP<br>127.0.0.1:47800]
+        Upd[Actualizador<br>firmado]
+    end
+    subgraph UI["Interfaz (React + WebView2)"]
+        Island
+        Dock[Dock × monitor]
+        Settings[Ajustes]
+    end
+    Windows --> Core
+    Core -- eventos --> UI
+    UI -- comandos --> Core
+    Apps[Scripts y apps] --> API --> Core
 ```
 
-> Detener `tauri dev` cierra la app de golpe: si la barra de Windows queda oculta, usa `.\scripts\restaurar-barra.ps1`.
+- **Backend (Rust, `windows-rs`)**: habla con Windows y emite eventos como `media-update`, `windows-changed`, `system-stats` y `audio-levels`.
+- **Interfaz (React 19 + [`motion`](https://motion.dev))**: cada ventana (Island, un dock por monitor, vistas previas, ajustes) es una página que escucha esos eventos y llama a comandos del backend.
+- **Ajustes**: los guarda el backend, que avisa a todas las ventanas con `settings-changed` cuando cambian.
+- **Rendimiento**: los datos de alta frecuencia (niveles de audio, avance de la letra) van por suscripciones fuera de React y se escriben en el DOM con `requestAnimationFrame`. Los fondos usan degradados en lugar de `filter: blur` animado.
+- **Ciclo de vida**: hay una sola copia (`single-instance`) y una ventana oculta escucha el apagado y el cierre que pide el instalador. Si algo falla, la barra se recupera con un marcador en disco.
 
-### Estructura
+<details>
+<summary><b>Estructura del código</b></summary>
 
 ```
 src/
   island/            Island: estados, paneles, música, letra, efectos
   dock/              Dock
-  preview/           Tarjetas de vista previa de ventanas
+  preview/           Vistas previas de ventanas
   settings/          Ventana de ajustes
-  welcome/           Bienvenida de la primera vez
-  shared/            Tema, ajustes y utilidades compartidas
+  welcome/           Bienvenida inicial
+  shared/            Tema, ajustes y utilidades
 src-tauri/src/
   main.rs            Arranque, bandeja, docks por monitor, limpieza al salir
-  settings.rs        Ajustes persistentes
-  paths.rs           Carpeta de datos (%APPDATA%\Mareola)
-  startup.rs         Abrir al iniciar Windows
+  session.rs         Apagado, cierre de sesión y cierre ordenado desde el instalador
   updater.rs         Actualizaciones automáticas (GitHub Releases)
-  session.rs         Restaurar la barra al apagar o cerrar sesión
-  foreground.rs      Ventana activa: pantalla completa y dock inteligente
+  taskbar.rs         Ocultar y restaurar la barra de Windows (con recuperación)
+  appbar.rs          Dock fijo (AppBar) o auto-ocultar
+  foreground.rs      Pantalla completa y dock inteligente
   island.rs          Posición del Island y detección del cursor
-  appbar.rs          Dock fijo (AppBar) o auto-ocultar, y vigilante de posición
-  taskbar.rs         Ocultar/restaurar la barra de Windows (con recuperación tras un crash)
-  media.rs           Música del sistema (SMTC) y controles
+  media.rs           Música del sistema (SMTC), controles y saltos
   visualizer.rs      Captura de audio (WASAPI loopback) + FFT
   audio.rs           Volumen y teclas de volumen
   brightness.rs      Brillo (WMI y DDC/CI)
   system.rs          Batería, CPU y RAM
   radios.rs          Wi-Fi y Bluetooth
   previews.rs        Miniaturas de ventanas (DWM)
-  shelf.rs           Archivos del Island (lista, abrir, arrastrar a otras apps)
-  shelf_drop.rs      Receptor propio de archivos soltados sobre el Island
-  devices.rs         Avisos de USB y de cambio de salida de audio
-  extras.rs          Descargas, Documentos y Papelera
+  shelf.rs           Archivos del Island
+  shelf_drop.rs      Receptor de archivos soltados (OLE)
+  devices.rs         Avisos de USB y de salida de audio
   hotkeys.rs         Win + 1…9 y teclas de volumen
-  pins.rs            Apps ancladas
-  win.rs             Ventanas abiertas, iconos, activar/cerrar
+  win.rs             Ventanas, iconos, activar y cerrar
   window_watcher.rs  Cambios de ventanas (hooks de Windows)
-  events_server.rs   API local en el puerto 47800
+  events_server.rs   API local
+  settings.rs · paths.rs · startup.rs · pins.rs · extras.rs
+src-tauri/windows/
+  hooks.nsh          Ganchos del instalador NSIS (cierre ordenado y rescate)
 ```
+
+</details>
+
+---
+
+## Desarrollo
+
+**Requisitos:** Node.js 20+, [Rust](https://rustup.rs) estable y Visual Studio Build Tools con la carga *Desarrollo para el escritorio con C++*.
+
+```powershell
+npm install
+npm run tauri dev      # modo desarrollo con recarga en caliente
+npm run tauri build    # instalador en src-tauri\target\release\bundle\nsis
+```
+
+> Detener `tauri dev` cierra la app de golpe. Si la barra de Windows queda oculta, ejecuta `.\scripts\restaurar-barra.ps1`.
+
+### Integración continua
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Push a `master` y PR | `npm run build` (TypeScript + Vite) y `cargo check --locked` |
+| [`release.yml`](.github/workflows/release.yml) | Etiquetas `v*` | Compila el instalador, lo firma para el actualizador y publica la Release con `latest.json` |
 
 ### Publicar una versión
 
-1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`, y añade sus cambios a `CHANGELOG.md`.
-2. Crea y sube la etiqueta: `git tag v1.2.3` y `git push origin v1.2.3`.
-3. GitHub Actions ([release.yml](.github/workflows/release.yml)) compila el instalador, lo firma para el actualizador y publica la Release con `latest.json`.
+1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`, y documenta los cambios en [`CHANGELOG.md`](CHANGELOG.md).
+2. Crea la etiqueta y súbela: `git tag -a v1.2.3 -m "Mareola 1.2.3"` y `git push origin v1.2.3`.
 
-Necesita dos secretos en el repositorio: `TAURI_SIGNING_PRIVATE_KEY` (la clave privada) y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Si se pierde la clave privada, las versiones ya instaladas no podrán actualizarse solas.
-
-### Cómo encaja todo
-
-- El **backend** (Rust) habla con Windows y emite eventos (`media-update`, `windows-changed`, `system-stats`, `audio-levels`…).
-- Cada ventana (Island, docks, previews, ajustes) es una página React que escucha esos eventos y llama a comandos del backend.
-- Los **ajustes** viven en el backend; al cambiar, se avisa a todas las ventanas con `settings-changed`.
+Hacen falta dos secretos del repositorio: `TAURI_SIGNING_PRIVATE_KEY` y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. La clave privada nunca se sube al repositorio. Si se pierde, las copias instaladas no podrán actualizarse solas.
 
 ---
 
 ## Limitaciones conocidas
 
-- **Iconos de la bandeja de otras apps** (junto al reloj): Windows no ofrece una forma pública de leerlos.
+- **Iconos de la bandeja de otras apps**: Windows no ofrece una API pública para leerlos.
 - **Brillo de monitores externos**: necesita que el monitor tenga DDC/CI activado.
-- **Teclas de brillo (Fn)**: las gestiona el propio portátil; el aviso de brillo de Windows puede seguir apareciendo.
-- **Archivos**: se pueden soltar varios a la vez (máximo 12 en la lista), pero **arrastrar desde el Island** a otra app funciona de uno en uno.
-- Probado sobre todo en **una pantalla a 1920×1080 y 125 %** de escala; varios monitores y otras escalas, menos.
+- **Teclas de brillo (Fn)**: las gestiona el firmware del portátil, así que el aviso de Windows puede seguir apareciendo.
+- **Arrastrar desde el Island**: los archivos salen de uno en uno (se pueden soltar hasta 12 a la vez).
+- **Pruebas**: sobre todo en una pantalla de 1920×1080 al 125 %. Con varios monitores y otras escalas se ha probado menos.
 
 ---
 
 ## Licencia
 
-[MIT](LICENSE): puedes usar, copiar, modificar y distribuir el código libremente, también en proyectos comerciales, siempre que conserves el aviso de copyright y la licencia.
+[MIT](LICENSE) © afedo-al
+
+Proyecto independiente, sin afiliación con Apple, Microsoft, Spotify ni ningún otro servicio mencionado. Algunas ideas se inspiran en otros proyectos de escritorio, como Bloom, pero el código, los textos, los iconos y el diseño son propios.
