@@ -4,6 +4,16 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+## [1.0.2] - 2026-12-02
+
+### Island
+- **Hora y batería con música**: la píldora de música también muestra la hora y la batería (se puede desactivar en Ajustes).
+- Dos diseños para elegir en Ajustes:
+  - **Actividad**: título arriba; hora, artista y batería debajo.
+  - **Reproductor**: hora y batería a la derecha y una barra fina con el avance de la canción.
+- Batería estilo barra de estado, con el porcentaje dentro del icono (verde al cargar y rojo cuando queda poca).
+- **Nueva forma «muesca»**: pegada arriba con curvas suaves, como la de un teléfono. Funciona con los 10 estilos y los bordes de luz siguen solo los lados y la base.
+
 ### Accesibilidad
 - Los controles de volumen y brillo de la pestaña Control se pueden usar con el teclado (flechas, Re Pág/Av Pág, Inicio y Fin).
 - Los botones declaran su tipo y los iconos decorativos se ocultan a los lectores de pantalla.
@@ -56,6 +66,7 @@ Primera versión pública.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
 
-[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.1...HEAD
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/afedo-al/mareola/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/afedo-al/mareola/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/afedo-al/mareola/releases/tag/v1.0.0
