@@ -107,9 +107,14 @@ impl Activity {
 
 /// El Island avisa que se pulsó un botón de una actividad.
 #[tauri::command]
-pub fn activity_action(activity_id: String, action_id: String) -> Result<(), String> {
+pub fn activity_action(app: AppHandle, activity_id: String, action_id: String) -> Result<(), String> {
     if !valid_id(&activity_id) || !valid_id(&action_id) {
         return Err("id inválido".into());
+    }
+    // Aviso propio de la app: hay una actualización.
+    if activity_id == crate::updater::ACTIVITY_ID {
+        crate::updater::on_action(&app, &action_id);
+        return Ok(());
     }
     let mut pending = PENDING.lock().map_err(|e| e.to_string())?;
     let queue = pending.get_or_insert_with(HashMap::new).entry(activity_id).or_default();

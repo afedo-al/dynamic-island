@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { useSettings, type Settings, type WidgetKind } from "../shared/useSettings";
 
 type Section = "general" | "island" | "dock";
@@ -164,6 +165,9 @@ function General({ s, update }: Props) {
             Abrir
           </button>
         </Row>
+      </Group>
+      <Group title="Actualizaciones">
+        <UpdateRow />
       </Group>
       <Group title="Reloj">
         <Row label="Formato de 24 horas">
@@ -494,6 +498,68 @@ function Select<T extends string>({
         </option>
       ))}
     </select>
+  );
+}
+
+type UpdateState =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "latest" }
+  | { kind: "available"; version: string }
+  | { kind: "installing" }
+  | { kind: "error"; message: string };
+
+/** Versión actual y botón para buscar e instalar actualizaciones. */
+function UpdateRow() {
+  const [version, setVersion] = useState("");
+  const [state, setState] = useState<UpdateState>({ kind: "idle" });
+  useEffect(() => {
+    getVersion().then(setVersion).catch(() => {});
+  }, []);
+
+  const check = async () => {
+    setState({ kind: "checking" });
+    try {
+      const update = await invoke<{ version: string } | null>("check_update");
+      setState(update ? { kind: "available", version: update.version } : { kind: "latest" });
+    } catch (e) {
+      setState({ kind: "error", message: String(e) });
+    }
+  };
+  const install = async () => {
+    setState({ kind: "installing" });
+    try {
+      await invoke("install_update");
+    } catch (e) {
+      setState({ kind: "error", message: String(e) });
+    }
+  };
+
+  const hint = {
+    idle: "Mareola las busca sola y te avisa en el Island.",
+    checking: "Buscando…",
+    latest: "Tienes la última versión.",
+    available: state.kind === "available" ? `Hay una versión nueva: ${state.version}.` : "",
+    installing: "Descargando e instalando… Mareola se reiniciará.",
+    error: state.kind === "error" ? `No se pudo comprobar: ${state.message}` : "",
+  }[state.kind];
+
+  return (
+    <Row label={version ? `Mareola ${version}` : "Mareola"} hint={hint}>
+      {state.kind === "available" ? (
+        <button className="plain-button" onClick={install}>
+          Instalar
+        </button>
+      ) : (
+        <button
+          className="plain-button"
+          onClick={check}
+          disabled={state.kind === "checking" || state.kind === "installing"}
+        >
+          Buscar
+        </button>
+      )}
+    </Row>
   );
 }
 

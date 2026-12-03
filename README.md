@@ -2,7 +2,7 @@
 
 Un **Island** en la parte superior de la pantalla que se adapta a lo que estás haciendo (música, descargas, temporizadores, avisos de cualquier app) y un **dock** que reemplaza la barra de tareas de Windows.
 
-**Versión 0.1.0, en desarrollo.** Solo para Windows.
+**Versión 1.0.0.** Solo para Windows. [Descargar](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md)
 
 Hecho con **Tauri v2**: backend en Rust (APIs nativas de Windows) e interfaz en React + TypeScript, con animaciones de resorte de [`motion`](https://motion.dev).
 
@@ -92,9 +92,17 @@ Al abrirla por primera vez aparece una **bienvenida** que pregunta si el dock de
 
 ## Instalación
 
-> Todavía no hay versiones publicadas. Por ahora hay que compilarla (ver [Desarrollo](#desarrollo)).
+1. Descarga `Mareola_x.y.z_x64-setup.exe` de la [última versión](https://github.com/afedo-al/mareola/releases/latest).
+2. Ábrelo. Como el instalador aún no tiene firma de código, Windows puede mostrar **«Windows protegió tu PC»**: pulsa *Más información → Ejecutar de todos modos*.
+3. Al abrir Mareola por primera vez, la bienvenida te pregunta qué quieres que haga.
 
-Cuando haya versiones, se descargará el instalador `.exe` desde la sección **Releases** de GitHub.
+### Actualizaciones
+
+Mareola busca versiones nuevas al arrancar y cada 6 horas. Cuando hay una, el Island lo avisa con el botón **Actualizar**; también puedes buscarlas en Ajustes → General → *Actualizaciones*. Las actualizaciones van firmadas: la app solo instala las publicadas por este repositorio.
+
+### Desinstalar
+
+Desde *Configuración de Windows → Aplicaciones → Aplicaciones instaladas → Mareola*. La barra de Windows vuelve a la normalidad al cerrar la app.
 
 ---
 
@@ -183,12 +191,13 @@ Para ver una demo: `.\scripts\demo.ps1`.
 
 ## Privacidad
 
-Todo funciona en tu equipo. Solo dos funciones se conectan a internet, y las dos se pueden desactivar:
+Todo funciona en tu equipo. Solo tres cosas se conectan a internet (el clima y la letra se pueden desactivar):
 
 | Función | Servicio | Qué se envía |
 |---|---|---|
 | Clima | [Open-Meteo](https://open-meteo.com) | El nombre de la ciudad al buscarla y sus coordenadas |
 | Letra | [LRCLIB](https://lrclib.net) | Título, artista, álbum y duración de la canción |
+| Actualizaciones | GitHub | Nada: solo se descarga el aviso de la última versión |
 
 No hay cuentas, analíticas ni telemetría. Los datos locales (ajustes, apps ancladas, archivos guardados) están en `%APPDATA%\Mareola\`.
 
@@ -244,6 +253,7 @@ src-tauri/src/
   settings.rs        Ajustes persistentes
   paths.rs           Carpeta de datos (%APPDATA%\Mareola)
   startup.rs         Abrir al iniciar Windows
+  updater.rs         Actualizaciones automáticas (GitHub Releases)
   session.rs         Restaurar la barra al apagar o cerrar sesión
   foreground.rs      Ventana activa: pantalla completa y dock inteligente
   island.rs          Posición del Island y detección del cursor
@@ -266,6 +276,14 @@ src-tauri/src/
   window_watcher.rs  Cambios de ventanas (hooks de Windows)
   events_server.rs   API local en el puerto 47800
 ```
+
+### Publicar una versión
+
+1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`, y añade sus cambios a `CHANGELOG.md`.
+2. Crea y sube la etiqueta: `git tag v1.2.3` y `git push origin v1.2.3`.
+3. GitHub Actions ([release.yml](.github/workflows/release.yml)) compila el instalador, lo firma para el actualizador y publica la Release con `latest.json`.
+
+Necesita dos secretos en el repositorio: `TAURI_SIGNING_PRIVATE_KEY` (la clave privada) y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Si se pierde la clave privada, las versiones ya instaladas no podrán actualizarse solas.
 
 ### Cómo encaja todo
 

@@ -1,0 +1,60 @@
+# Publica una versión: al subir una etiqueta "v1.2.3", compila el instalador
+# de Windows, lo firma para el actualizador y crea la Release en GitHub con
+# el instalador y latest.json (lo que lee la app para actualizarse).
+#
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           contenido de mareola.key
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  su contraseña
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+
+      # Notas de la versión: la sección de esta versión en CHANGELOG.md.
+      - name: Notas de la versión
+        id: notes
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $text = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Consulta el CHANGELOG." }
+          $notes += "`n`n---`n**Instalar:** descarga ``Mareola_${version}_x64-setup.exe``. Si Windows muestra «Windows protegió tu PC», pulsa *Más información → Ejecutar de todos modos* (el instalador aún no tiene firma de código)."
+          "body<<EOF_NOTES`n$notes`nEOF_NOTES" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Mareola ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

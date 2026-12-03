@@ -21,6 +21,7 @@ mod shelf_drop;
 mod startup;
 mod system;
 mod taskbar;
+mod updater;
 mod visualizer;
 mod win;
 mod window_watcher;
@@ -72,6 +73,7 @@ fn main() {
     shelf::load();
 
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             win::list_windows,
             win::activate_window,
@@ -109,6 +111,8 @@ fn main() {
             extras::get_dock_extras,
             extras::open_extra,
             events_server::activity_action,
+            updater::check_update,
+            updater::install_update,
             open_settings,
             open_welcome,
             close_welcome,
@@ -132,6 +136,7 @@ fn main() {
             devices::start(app.handle().clone());
             session::start();
             shelf_drop::start(app.handle().clone());
+            updater::start(app.handle().clone());
             // Si el inicio automático está activado, reescribir la ruta del
             // ejecutable (por si la app se movió o se actualizó). Solo en release.
             if settings::get().autostart && !cfg!(debug_assertions) {
@@ -159,6 +164,13 @@ fn main() {
             cleanup();
         }
     });
+}
+
+/// Vuelve a dejar todo como dicen los ajustes (tras un `cleanup()` que no
+/// terminó en salir, p. ej. si falló una actualización).
+pub(crate) fn restore_layout(app: &AppHandle) {
+    hotkeys::set_volume_keys(settings::get().custom_volume_keys);
+    layout_docks(app.clone());
 }
 
 /// Reacciona a un cambio de ajustes que afecta al backend.
