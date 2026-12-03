@@ -9,9 +9,9 @@ use tauri::{AppHandle, Emitter};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetForegroundWindow, GetMessageW, TranslateMessage, EVENT_OBJECT_CREATE,
-    EVENT_OBJECT_NAMECHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, MSG, OBJID_WINDOW,
-    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    DispatchMessageW, GetForegroundWindow, GetMessageW, TranslateMessage, EVENT_OBJECT_CREATE, EVENT_OBJECT_NAMECHANGE,
+    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
+    WINEVENT_SKIPOWNPROCESS,
 };
 
 use crate::win::{self, WindowInfo, LAST_FOREGROUND};
@@ -26,24 +26,9 @@ pub fn start(app: AppHandle) {
     // Hilo con bucle de mensajes: los hooks fuera de contexto lo necesitan.
     thread::spawn(|| unsafe {
         let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
-        let _system = SetWinEventHook(
-            EVENT_SYSTEM_FOREGROUND,
-            EVENT_SYSTEM_MINIMIZEEND,
-            None,
-            Some(on_event),
-            0,
-            0,
-            flags,
-        );
-        let _objects = SetWinEventHook(
-            EVENT_OBJECT_CREATE,
-            EVENT_OBJECT_NAMECHANGE,
-            None,
-            Some(on_event),
-            0,
-            0,
-            flags,
-        );
+        let _system =
+            SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, None, Some(on_event), 0, 0, flags);
+        let _objects = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_NAMECHANGE, None, Some(on_event), 0, 0, flags);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&msg);

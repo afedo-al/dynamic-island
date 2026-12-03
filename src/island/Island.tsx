@@ -48,9 +48,21 @@ const fade = {
 };
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: "today", label: "Hoy", icon: "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" },
-  { id: "now", label: "Música", icon: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
-  { id: "calendar", label: "Agenda", icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" },
+  {
+    id: "today",
+    label: "Hoy",
+    icon: "M12 4V2M12 22v-2M4.9 4.9 3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+  },
+  {
+    id: "now",
+    label: "Música",
+    icon: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  },
+  {
+    id: "calendar",
+    label: "Agenda",
+    icon: "M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
+  },
   { id: "files", label: "Archivos", icon: "M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" },
   { id: "control", label: "Control", icon: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6" },
 ];
@@ -91,23 +103,27 @@ function useHover() {
 /** El Pomodoro se muestra en la píldora como una actividad más. */
 function pomodoroActivities(p: Pomodoro): Activity[] {
   if (p.justFinished) {
-    return [{
-      id: "pomodoro-done",
-      title: p.phase === "break" ? "¡Buen trabajo! Toca descansar" : "Descanso terminado",
-      icon: p.phase === "break" ? "☕" : "◎",
-      accent: "#f97316",
-      priority: 50,
-    }];
+    return [
+      {
+        id: "pomodoro-done",
+        title: p.phase === "break" ? "¡Buen trabajo! Toca descansar" : "Descanso terminado",
+        icon: p.phase === "break" ? "☕" : "◎",
+        accent: "#f97316",
+        priority: 50,
+      },
+    ];
   }
   if (!p.running) return [];
-  return [{
-    id: "pomodoro",
-    title: `${p.phase === "focus" ? "Enfoque" : "Descanso"} · ${formatClock(p.remainingMs)}`,
-    icon: p.phase === "focus" ? "◎" : "☕",
-    accent: p.phase === "focus" ? "#f97316" : "#22c55e",
-    progress: p.progress,
-    priority: 1,
-  }];
+  return [
+    {
+      id: "pomodoro",
+      title: `${p.phase === "focus" ? "Enfoque" : "Descanso"} · ${formatClock(p.remainingMs)}`,
+      icon: p.phase === "focus" ? "◎" : "☕",
+      accent: p.phase === "focus" ? "#f97316" : "#22c55e",
+      progress: p.progress,
+      priority: 1,
+    },
+  ];
 }
 
 export function Island() {
@@ -145,7 +161,10 @@ export function Island() {
   }, [shelf.dragging]);
 
   const activities = useMemo(
-    () => [...deviceAlerts, ...lowBattery, ...tasks.reminders, ...pomodoroActivities(pomodoro), ...external].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
+    () =>
+      [...deviceAlerts, ...lowBattery, ...tasks.reminders, ...pomodoroActivities(pomodoro), ...external].sort(
+        (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
+      ),
     [pomodoro, external, tasks.reminders, deviceAlerts, lowBattery],
   );
   const top = activities[0];
@@ -186,13 +205,15 @@ export function Island() {
   }, [pulse, animatePill, pillRef, settings.motion]);
 
   const size = useMemo(() => {
-    if (mode === "compact") return { w: PILLS.compact.w + (weather ? 52 : 0), h: PILLS.compact.h, r: PILLS.compact.h / 2 };
+    if (mode === "compact")
+      return { w: PILLS.compact.w + (weather ? 52 : 0), h: PILLS.compact.h, r: PILLS.compact.h / 2 };
     if (mode !== "expanded") return { ...PILLS[mode], r: PILLS[mode].h / 2 };
     const actionRows = (list: Activity[]) => list.reduce((n, a) => n + (a.actions?.length ? 34 : 0), 0);
     let content: number;
     if (tab === "today") content = todayHeight(tasks, addingTask);
     else if (tab === "calendar") content = 224;
-    else if (tab === "control") content = 206; // volumen + brillo + mosaicos + medidores
+    else if (tab === "control")
+      content = 206; // volumen + brillo + mosaicos + medidores
     else if (tab === "files")
       content = shelf.items.length && !shelf.dragging ? Math.min(2, Math.ceil(shelf.items.length / 6)) * 66 + 34 : 110;
     else if (media) {
@@ -240,261 +261,274 @@ export function Island() {
 
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
-    <div className="stage" data-style={style} data-shape={shape} style={{ "--ambient": ambient } as CSSProperties}>
-      {ears && !hidden && (
-        <>
-          <motion.span
-            className="ear left"
-            style={{ left: "50%" }}
-            initial={false}
-            animate={{ x: -size.w / 2 - 12 }}
-            transition={morph}
-          />
-          <motion.span
-            className="ear right"
-            style={{ left: "50%" }}
-            initial={false}
-            animate={{ x: size.w / 2 }}
-            transition={morph}
-          />
-        </>
-      )}
-      <motion.div
-        ref={pillRef}
-        className={[
-          "pill shine",
-          glowing && "glowing",
-          shelf.dragging && "dropping",
-          mode === "charging" && "is-charging",
-          style === "neon" && "neon-edge",
-          style === "holo" && "holo-edge",
-          mode === "expanded" && "sky-mode",
-          mode === "expanded" && `scene-${tab}`,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        style={{ top: pillTop }}
-        initial={false}
-        animate={{
-          width: size.w,
-          height: size.h,
-          y: hidden ? -(size.h + pillTop + 12) : 0,
-          opacity: hidden ? 0 : 1,
-          borderTopLeftRadius: topRadius,
-          borderTopRightRadius: topRadius,
-          borderBottomLeftRadius: radius,
-          borderBottomRightRadius: radius,
-        }}
-        transition={morph}
-      >
-        {style === "holo" && <div className="holo-sheen" aria-hidden="true" />}
-        {style === "aurora" && (
-          <div className="aurora" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
+      <div className="stage" data-style={style} data-shape={shape} style={{ "--ambient": ambient } as CSSProperties}>
+        {ears && !hidden && (
+          <>
+            <motion.span
+              className="ear left"
+              style={{ left: "50%" }}
+              initial={false}
+              animate={{ x: -size.w / 2 - 12 }}
+              transition={morph}
+            />
+            <motion.span
+              className="ear right"
+              style={{ left: "50%" }}
+              initial={false}
+              animate={{ x: size.w / 2 }}
+              transition={morph}
+            />
+          </>
         )}
-        {glowing && media?.artwork && <div className="ambient-wash" />}
-        <AnimatePresence>
-          {mode === "expanded" && (
-            <motion.div
-              key={`scene-${tab}`}
-              className="sky-wrap"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.45 }}
-            >
-              {tab === "today" ? (
-                <SkyScene now={now} weather={weather} />
-              ) : (
-                <TabScene tab={tab} media={media} pomodoro={pomodoro} dragging={shelf.dragging} />
-              )}
-            </motion.div>
+        <motion.div
+          ref={pillRef}
+          className={[
+            "pill shine",
+            glowing && "glowing",
+            shelf.dragging && "dropping",
+            mode === "charging" && "is-charging",
+            style === "neon" && "neon-edge",
+            style === "holo" && "holo-edge",
+            mode === "expanded" && "sky-mode",
+            mode === "expanded" && `scene-${tab}`,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          style={{ top: pillTop }}
+          initial={false}
+          animate={{
+            width: size.w,
+            height: size.h,
+            y: hidden ? -(size.h + pillTop + 12) : 0,
+            opacity: hidden ? 0 : 1,
+            borderTopLeftRadius: topRadius,
+            borderTopRightRadius: topRadius,
+            borderBottomLeftRadius: radius,
+            borderBottomRightRadius: radius,
+          }}
+          transition={morph}
+        >
+          {style === "holo" && <div className="holo-sheen" aria-hidden="true" />}
+          {style === "aurora" && (
+            <div className="aurora" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
           )}
-        </AnimatePresence>
-        {pulse && (
-          <motion.div
-            key={pulse.n}
-            className="shimmer"
-            style={{ "--flash": pulse.color } as CSSProperties}
-            initial={{ x: "-100%" }}
-            animate={{ x: "100%" }}
-            transition={{ duration: 0.8, ease: "easeInOut" }}
-          />
-        )}
-        <AnimatePresence mode="popLayout" initial={false}>
-          {mode === "compact" && (
-            <motion.div key="compact" className="row compact" {...fade}>
-              {weather && wx && (
-                <span className="weather" title={`${wx.label} · ${settings.weatherCity}`}>
-                  <span className="weather-icon">{wx.icon}</span>
-                  {weather.temp}°
-                </span>
-              )}
-              <RollingText className="time" text={time} />
-              {system?.battery ? (
-                <span className={`battery ${system.battery.percent <= 20 && !system.battery.charging ? "low" : ""}`}>
-                  <BatteryIcon {...system.battery} />
-                  {system.battery.percent}
-                </span>
-              ) : (
-                <span className="battery-spacer" />
-              )}
-            </motion.div>
-          )}
-
-          {mode === "hud" && hud && (
-            <motion.div key={`hud-${hud.kind}`} className={`row hud ${hud.kind}`} {...fade}>
-              <HudGlyph hud={hud} />
-              <div className="hud-track">
-                <motion.div
-                  className="hud-fill"
-                  initial={false}
-                  animate={{ width: `${hud.muted ? 0 : hud.level * 100}%` }}
-                  transition={{ type: "spring", stiffness: 600, damping: 40 }}
-                />
-              </div>
-              <span className="hud-value">{hud.muted ? "—" : Math.round(hud.level * 100)}</span>
-            </motion.div>
-          )}
-
-          {mode === "charging" && system?.battery && (
-            <motion.div key="charging" className="row charging" {...fade}>
-              <span className="charge-cell">
-                <motion.span
-                  className="charge-liquid"
-                  initial={{ width: 0 }}
-                  animate={{ width: `calc(${system.battery.percent}% - 4px)` }}
-                  transition={{ type: "spring", stiffness: 120, damping: 18, delay: 0.15 }}
-                />
-              </span>
-              <span className="charge-text">
-                Cargando<small>{system.battery.percent}%</small>
-              </span>
-              <motion.svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="var(--ok)"
-                initial={{ scale: 0, rotate: -40 }}
-                animate={{ scale: [0, 1.3, 1], rotate: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                aria-hidden="true"
+          {glowing && media?.artwork && <div className="ambient-wash" />}
+          <AnimatePresence>
+            {mode === "expanded" && (
+              <motion.div
+                key={`scene-${tab}`}
+                className="sky-wrap"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.45 }}
               >
-                <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
-              </motion.svg>
-            </motion.div>
+                {tab === "today" ? (
+                  <SkyScene now={now} weather={weather} />
+                ) : (
+                  <TabScene tab={tab} media={media} pomodoro={pomodoro} dragging={shelf.dragging} />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {pulse && (
+            <motion.div
+              key={pulse.n}
+              className="shimmer"
+              style={{ "--flash": pulse.color } as CSSProperties}
+              initial={{ x: "-100%" }}
+              animate={{ x: "100%" }}
+              transition={{ duration: 0.8, ease: "easeInOut" }}
+            />
           )}
+          <AnimatePresence mode="popLayout" initial={false}>
+            {mode === "compact" && (
+              <motion.div key="compact" className="row compact" {...fade}>
+                {weather && wx && (
+                  <span className="weather" title={`${wx.label} · ${settings.weatherCity}`}>
+                    <span className="weather-icon">{wx.icon}</span>
+                    {weather.temp}°
+                  </span>
+                )}
+                <RollingText className="time" text={time} />
+                {system?.battery ? (
+                  <span className={`battery ${system.battery.percent <= 20 && !system.battery.charging ? "low" : ""}`}>
+                    <BatteryIcon {...system.battery} />
+                    {system.battery.percent}
+                  </span>
+                ) : (
+                  <span className="battery-spacer" />
+                )}
+              </motion.div>
+            )}
 
-          {mode === "music" && media && (
-            <motion.div key="music" className="row" {...fade}>
-              <MediaCompact
-                media={media}
-                visualizer={settings.visualizer}
-                lyrics={settings.lyricsInPill ? lyrics : null}
-              />
-            </motion.div>
-          )}
+            {mode === "hud" && hud && (
+              <motion.div key={`hud-${hud.kind}`} className={`row hud ${hud.kind}`} {...fade}>
+                <HudGlyph hud={hud} />
+                <div className="hud-track">
+                  <motion.div
+                    className="hud-fill"
+                    initial={false}
+                    animate={{ width: `${hud.muted ? 0 : hud.level * 100}%` }}
+                    transition={{ type: "spring", stiffness: 600, damping: 40 }}
+                  />
+                </div>
+                <span className="hud-value">{hud.muted ? "—" : Math.round(hud.level * 100)}</span>
+              </motion.div>
+            )}
 
-          {mode === "active" && top && (
-            <motion.div key={`active-${top.id}`} className="row" {...fade}>
-              {top.id === "pomodoro-done" && <Burst />}
-              <ActivityIcon activity={top} live={top.progress !== undefined} />
-              <span className="title">{top.title}</span>
-              {top.progress !== undefined && <ProgressRing value={top.progress} color={top.accent} />}
-              {activities.length > 1 && <span className="count">+{activities.length - 1}</span>}
-            </motion.div>
-          )}
+            {mode === "charging" && system?.battery && (
+              <motion.div key="charging" className="row charging" {...fade}>
+                <span className="charge-cell">
+                  <motion.span
+                    className="charge-liquid"
+                    initial={{ width: 0 }}
+                    animate={{ width: `calc(${system.battery.percent}% - 4px)` }}
+                    transition={{ type: "spring", stiffness: 120, damping: 18, delay: 0.15 }}
+                  />
+                </span>
+                <span className="charge-text">
+                  Cargando<small>{system.battery.percent}%</small>
+                </span>
+                <motion.svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="var(--ok)"
+                  initial={{ scale: 0, rotate: -40 }}
+                  animate={{ scale: [0, 1.3, 1], rotate: 0 }}
+                  transition={{ duration: 0.5, delay: 0.2 }}
+                  aria-hidden="true"
+                >
+                  <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+                </motion.svg>
+              </motion.div>
+            )}
 
-          {mode === "expanded" && (
-            <motion.div key="expanded" className="expanded" {...fade}>
-              <nav className="tabs" role="tablist">
-                {TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    role="tab"
-                    aria-selected={tab === t.id}
-                    title={t.label}
-                    aria-label={t.label}
-                    className={tab === t.id ? "active" : ""}
-                    onClick={() => setTab(t.id)}
-                  >
-                    {tab === t.id && <motion.span layoutId="tab-highlight" className="tab-highlight" transition={morph} />}
-                    <svg viewBox="0 0 24 24"><path d={t.icon} /></svg>
-                    <AnimatePresence initial={false}>
+            {mode === "music" && media && (
+              <motion.div key="music" className="row" {...fade}>
+                <MediaCompact
+                  media={media}
+                  visualizer={settings.visualizer}
+                  lyrics={settings.lyricsInPill ? lyrics : null}
+                />
+              </motion.div>
+            )}
+
+            {mode === "active" && top && (
+              <motion.div key={`active-${top.id}`} className="row" {...fade}>
+                {top.id === "pomodoro-done" && <Burst />}
+                <ActivityIcon activity={top} live={top.progress !== undefined} />
+                <span className="title">{top.title}</span>
+                {top.progress !== undefined && <ProgressRing value={top.progress} color={top.accent} />}
+                {activities.length > 1 && <span className="count">+{activities.length - 1}</span>}
+              </motion.div>
+            )}
+
+            {mode === "expanded" && (
+              <motion.div key="expanded" className="expanded" {...fade}>
+                <div className="tabs" role="tablist">
+                  {TABS.map((t) => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      role="tab"
+                      aria-selected={tab === t.id}
+                      title={t.label}
+                      aria-label={t.label}
+                      className={tab === t.id ? "active" : ""}
+                      onClick={() => setTab(t.id)}
+                    >
                       {tab === t.id && (
-                        <motion.span
-                          className="tab-label"
-                          initial={{ width: 0, opacity: 0 }}
-                          animate={{ width: "auto", opacity: 1 }}
-                          exit={{ width: 0, opacity: 0 }}
-                          transition={morph}
-                        >
-                          {t.label}
-                        </motion.span>
+                        <motion.span layoutId="tab-highlight" className="tab-highlight" transition={morph} />
                       )}
-                    </AnimatePresence>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d={t.icon} />
+                      </svg>
+                      <AnimatePresence initial={false}>
+                        {tab === t.id && (
+                          <motion.span
+                            className="tab-label"
+                            initial={{ width: 0, opacity: 0 }}
+                            animate={{ width: "auto", opacity: 1 }}
+                            exit={{ width: 0, opacity: 0 }}
+                            transition={morph}
+                          >
+                            {t.label}
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="gear"
+                    aria-label="Ajustes"
+                    title="Ajustes"
+                    onClick={() => invoke("open_settings").catch(() => {})}
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+                    </svg>
                   </button>
-                ))}
-                <button className="gear" aria-label="Ajustes" title="Ajustes" onClick={() => invoke("open_settings").catch(() => {})}>
-                  <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
-                </button>
-              </nav>
+                </div>
 
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={tab} className="panel" {...fade}>
-                  {tab === "now" && (
-                    <NowPanel
-                      media={media}
-                      lyrics={lyrics}
-                      lyricsOpen={showLyrics}
-                      onToggleLyrics={() => setLyricsOpen((o) => !o)}
-                      visualizer={settings.visualizer}
-                      activities={activities}
-                      now={now}
-                      time={time}
-                      weather={wx && weather ? `${wx.icon} ${weather.temp}° · ${wx.label}` : null}
-                      onAction={tasks.handleAction}
-                    />
-                  )}
-                  {tab === "today" && (
-                    <TodayPanel
-                      now={now}
-                      settings={settings}
-                      weather={weather}
-                      system={system}
-                      pomodoro={pomodoro}
-                      tasks={tasks}
-                      adding={addingTask}
-                      setAdding={setAddingTask}
-                    />
-                  )}
-                  {tab === "calendar" && <CalendarPanel pomodoro={pomodoro} />}
-                  {tab === "files" && <FilesPanel items={shelf.items} dragging={shelf.dragging} />}
-                  {tab === "control" && <ControlPanel stats={system} />}
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div key={tab} className="panel" {...fade}>
+                    {tab === "now" && (
+                      <NowPanel
+                        media={media}
+                        lyrics={lyrics}
+                        lyricsOpen={showLyrics}
+                        onToggleLyrics={() => setLyricsOpen((o) => !o)}
+                        visualizer={settings.visualizer}
+                        activities={activities}
+                        now={now}
+                        time={time}
+                        weather={wx && weather ? `${wx.icon} ${weather.temp}° · ${wx.label}` : null}
+                        onAction={tasks.handleAction}
+                      />
+                    )}
+                    {tab === "today" && (
+                      <TodayPanel
+                        now={now}
+                        settings={settings}
+                        weather={weather}
+                        system={system}
+                        pomodoro={pomodoro}
+                        tasks={tasks}
+                        adding={addingTask}
+                        setAdding={setAddingTask}
+                      />
+                    )}
+                    {tab === "calendar" && <CalendarPanel pomodoro={pomodoro} />}
+                    {tab === "files" && <FilesPanel items={shelf.items} dragging={shelf.dragging} />}
+                    {tab === "control" && <ControlPanel stats={system} />}
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        <AnimatePresence>
+          {satellite && !hidden && (
+            <Satellite
+              key={satellite.kind}
+              satellite={satellite}
+              offset={size.w / 2 + SAT_GAP}
+              size={size.h}
+              top={shape === "notch" ? 4 : TOP}
+              radius={shape === "squircle" ? 11 : size.h / 2}
+              edge={style === "neon" ? "neon-edge" : style === "holo" ? "holo-edge" : ""}
+            />
           )}
         </AnimatePresence>
-      </motion.div>
-
-      <AnimatePresence>
-        {satellite && !hidden && (
-          <Satellite
-            key={satellite.kind}
-            satellite={satellite}
-            offset={size.w / 2 + SAT_GAP}
-            size={size.h}
-            top={shape === "notch" ? 4 : TOP}
-            radius={shape === "squircle" ? 11 : size.h / 2}
-            edge={style === "neon" ? "neon-edge" : style === "holo" ? "holo-edge" : ""}
-          />
-        )}
-      </AnimatePresence>
-    </div>
+      </div>
     </MotionConfig>
   );
 }
@@ -547,7 +581,14 @@ function Satellite({
           </span>
           {satellite.activity.progress !== undefined && (
             <svg className="ring" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-              <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(127 127 127 / 0.25)" strokeWidth="2.5" />
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={r}
+                fill="none"
+                stroke="rgb(127 127 127 / 0.25)"
+                strokeWidth="2.5"
+              />
               <motion.circle
                 cx={size / 2}
                 cy={size / 2}
@@ -651,7 +692,9 @@ function NowPanel({
         {/* Con la letra abierta no caben actividades debajo (siguen en la píldora). */}
         {activities.length > 0 && !lyricsOpen && (
           <ul className="activity-list">
-            {activities.slice(0, 2).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
+            {activities.slice(0, 2).map((a) => (
+              <ActivityRow key={a.id} activity={a} onAction={onAction} />
+            ))}
           </ul>
         )}
       </>
@@ -660,9 +703,7 @@ function NowPanel({
   return (
     <>
       <header className="now-header">
-        <span className="date">
-          {now.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" })}
-        </span>
+        <span className="date">{now.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" })}</span>
         <span className="now-meta">{weather ?? time}</span>
       </header>
       {activities.length === 0 ? (
@@ -671,7 +712,9 @@ function NowPanel({
         </p>
       ) : (
         <ul className="activity-list">
-          {activities.slice(0, 3).map((a) => <ActivityRow key={a.id} activity={a} onAction={onAction} />)}
+          {activities.slice(0, 3).map((a) => (
+            <ActivityRow key={a.id} activity={a} onAction={onAction} />
+          ))}
         </ul>
       )}
     </>
@@ -728,7 +771,12 @@ function ActivityRow({ activity, onAction }: { activity: Activity; onAction?: Ac
       {activity.actions?.length ? (
         <div className="activity-actions">
           {activity.actions.map((a) => (
-            <motion.button key={a.id} whileTap={{ scale: 0.92 }} onClick={() => press(a.id)} className={sent === a.id ? "sent" : ""}>
+            <motion.button
+              key={a.id}
+              whileTap={{ scale: 0.92 }}
+              onClick={() => press(a.id)}
+              className={sent === a.id ? "sent" : ""}
+            >
               {sent === a.id ? "✓" : a.label}
             </motion.button>
           ))}
@@ -742,7 +790,14 @@ function ProgressRing({ value, color }: { value: number; color?: string }) {
   const r = 9;
   const c = 2 * Math.PI * r;
   return (
-    <svg className="ring" width="24" height="24" viewBox="0 0 24 24" aria-label={`${Math.round(value * 100)}%`}>
+    <svg
+      aria-hidden="true"
+      className="ring"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      aria-label={`${Math.round(value * 100)}%`}
+    >
       <circle cx="12" cy="12" r={r} fill="none" stroke="rgb(127 127 127 / 0.25)" strokeWidth="3" />
       <motion.circle
         cx="12"

@@ -94,6 +94,7 @@ export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | 
   // Sin conexión no se sabe si hay letra: se vuelve a intentar al rato.
   const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al cambiar de canción (o al reintentar), no en cada actualización de posición.
   useEffect(() => {
     if (!key || !media) {
       setLyrics(null);
@@ -122,11 +123,10 @@ export function useLyrics(media: MediaState | null, enabled: boolean): Lyrics | 
       ctrl.abort();
       window.clearTimeout(retry);
     };
-    // Solo al cambiar de canción (o al reintentar), no en cada actualización de posición.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt]);
 
   // Canción nueva: se empieza a contar de cero.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` es justo lo que dispara el reinicio.
   useEffect(() => setAttempt(0), [key]);
 
   return lyrics;

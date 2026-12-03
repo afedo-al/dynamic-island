@@ -19,13 +19,8 @@ use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL};
 use crate::{audio, media, settings};
 
 const N: usize = 1024;
-const BANDS: [(f32, f32); 5] = [
-    (35.0, 150.0),
-    (150.0, 500.0),
-    (500.0, 1_600.0),
-    (1_600.0, 4_500.0),
-    (4_500.0, 12_000.0),
-];
+const BANDS: [(f32, f32); 5] =
+    [(35.0, 150.0), (150.0, 500.0), (500.0, 1_600.0), (1_600.0, 4_500.0), (4_500.0, 12_000.0)];
 
 fn should_run() -> bool {
     settings::get().visualizer && media::is_playing()
@@ -139,9 +134,8 @@ struct Analyzer {
 
 impl Analyzer {
     fn new(rate: f32) -> Self {
-        let window = (0..N)
-            .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / (N - 1) as f32).cos())
-            .collect();
+        let window =
+            (0..N).map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / (N - 1) as f32).cos()).collect();
         Self { ring: vec![0.0; N], pos: 0, window, rate, smooth: [0.0; 5] }
     }
 
@@ -159,9 +153,8 @@ impl Analyzer {
         for (b, (lo, hi)) in BANDS.iter().enumerate() {
             let from = ((lo / bin_hz) as usize).max(1);
             let to = ((hi / bin_hz) as usize).clamp(from + 1, N / 2);
-            let peak = (from..to)
-                .map(|k| (re[k] * re[k] + im[k] * im[k]).sqrt() / (N as f32 / 4.0))
-                .fold(0f32, f32::max);
+            let peak =
+                (from..to).map(|k| (re[k] * re[k] + im[k] * im[k]).sqrt() / (N as f32 / 4.0)).fold(0f32, f32::max);
             // A decibeles, con algo de realce en agudos (la música tiene menos energía ahí).
             let db = 20.0 * (peak + 1e-9).log10() + b as f32 * 3.0;
             let value = ((db + 54.0) / 50.0).clamp(0.0, 1.0);

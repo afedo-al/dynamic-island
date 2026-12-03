@@ -116,7 +116,9 @@ export function useSettings() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
-    invoke<Settings>("get_settings").then(setSettings).catch(() => {});
+    invoke<Settings>("get_settings")
+      .then(setSettings)
+      .catch(() => {});
   }, []);
   useTauriEvent<Settings>("settings-changed", setSettings);
 

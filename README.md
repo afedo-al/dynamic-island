@@ -13,13 +13,13 @@ El Island muestra en la parte de arriba de la pantalla lo que pasa en cada momen
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)
 ![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white)
 
-[**Descargar**](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md) · [API local](#api-local) · [Desarrollo](#desarrollo)
+[**Descargar**](https://github.com/afedo-al/mareola/releases/latest) · [Cambios](CHANGELOG.md) · [API local](#api-local) · [Desarrollo](#desarrollo) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
 <div align="center">
 
-<img src="docs/screenshots/pill.png" width="560" alt="La píldora del Island con la línea de la letra que suena y el visualizador">
+<img src="docs/screenshots/demo.gif" width="500" alt="Animación: la píldora muestra la letra que suena, el Island se abre en Hoy, pasa a Música con la letra sincronizada y a Control, y vuelve a la píldora">
 
 <br>
 
@@ -342,7 +342,7 @@ src-tauri/windows/
 
 ## Desarrollo
 
-**Requisitos:** Node.js 20+, [Rust](https://rustup.rs) estable y Visual Studio Build Tools con la carga *Desarrollo para el escritorio con C++*.
+**Requisitos:** Node.js 22+, [Rust](https://rustup.rs) 1.88+ y Visual Studio Build Tools con la carga *Desarrollo para el escritorio con C++*.
 
 ```powershell
 npm install
@@ -350,7 +350,13 @@ npm run tauri dev      # modo desarrollo con recarga en caliente
 npm run tauri build    # instalador en src-tauri\target\release\bundle\nsis
 ```
 
-**Escaparate.** Con `npm run dev` en marcha, `http://localhost:1420/showcase.html?view=island&open=now` muestra el Island (o `view=dock`, el dock) con un backend simulado y datos de ejemplo, sin tocar el sistema. Es lo que se usa para las capturas de este README. `open` admite `today`, `now`, `calendar`, `files` y `control`, y `style` cualquier estilo del Island.
+| Comando | Qué hace |
+|---|---|
+| `npm run check` | Formato y lint con [Biome](https://biomejs.dev) y tipos con TypeScript |
+| `npm run check:rust` | `rustfmt` y Clippy sin avisos |
+| `npm run format` | Corrige el formato y lo que Biome sabe arreglar |
+
+**Escaparate.** Con `npm run dev` en marcha, `http://localhost:1420/showcase.html?view=island&open=now` muestra el Island (o `view=dock`, el dock) con un backend simulado y datos de ejemplo, sin tocar el sistema. Es lo que se usa para las capturas y el GIF de este README. `open` admite `today`, `now`, `calendar`, `files` y `control`; `style`, cualquier estilo del Island.
 
 > Detener `tauri dev` cierra la app de golpe. Si la barra de Windows queda oculta, ejecuta `.\scripts\restaurar-barra.ps1`.
 
@@ -358,15 +364,16 @@ npm run tauri build    # instalador en src-tauri\target\release\bundle\nsis
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | Push a `master` y PR | `npm run build` (TypeScript + Vite) y `cargo check --locked` |
-| [`release.yml`](.github/workflows/release.yml) | Etiquetas `v*` | Compila el instalador, lo firma para el actualizador y publica la Release con `latest.json` |
+| [`ci.yml`](.github/workflows/ci.yml) | Push a `master` y PR | Interfaz: Biome, TypeScript y build. Backend: `rustfmt` y Clippy con `-D warnings` |
+| [`release.yml`](.github/workflows/release.yml) | Etiquetas `v*` | Comprueba que la versión coincide, compila el instalador, lo firma para el actualizador y publica la Release con `latest.json` |
 
-### Publicar una versión
+Dependabot propone cada semana las actualizaciones de npm, Cargo y GitHub Actions.
 
-1. Sube la versión en `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json`, y documenta los cambios en [`CHANGELOG.md`](CHANGELOG.md).
-2. Crea la etiqueta y súbela: `git tag -a v1.2.3 -m "Mareola 1.2.3"` y `git push origin v1.2.3`.
+### Contribuir y publicar
 
-Hacen falta dos secretos del repositorio: `TAURI_SIGNING_PRIVATE_KEY` y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. La clave privada nunca se sube al repositorio. Si se pierde, las copias instaladas no podrán actualizarse solas.
+- [CONTRIBUTING.md](CONTRIBUTING.md): entorno, estilo, comprobaciones y cómo proponer cambios.
+- [docs/RELEASING.md](docs/RELEASING.md): cómo publicar una versión y gestionar la clave de firma.
+- [SECURITY.md](SECURITY.md): cómo informar de una vulnerabilidad.
 
 ---
 

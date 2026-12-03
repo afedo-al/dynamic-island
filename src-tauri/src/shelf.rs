@@ -71,10 +71,8 @@ pub fn load() {
     if !settings::get().shelf_persist {
         return;
     }
-    let saved: Vec<ShelfItem> = file()
-        .and_then(|f| fs::read_to_string(f).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
+    let saved: Vec<ShelfItem> =
+        file().and_then(|f| fs::read_to_string(f).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     if let Ok(mut items) = ITEMS.lock() {
         *items = saved.iter().filter_map(|i| item_for(&i.path)).collect();
     }
@@ -156,7 +154,7 @@ pub fn drag_shelf_item(app: AppHandle, path: String) -> Result<(), String> {
         return Err("ese archivo no está en la lista".into());
     }
     let island = app.get_webview_window("island").ok_or("sin ventana island")?;
-    let hwnd = HWND(island.hwnd().map_err(|e| e.to_string())?.0 as *mut c_void);
+    let hwnd = HWND(island.hwnd().map_err(|e| e.to_string())?.0);
     let hwnd_raw = hwnd.0 as isize;
     // El arrastre OLE tiene que hacerse en el hilo de la interfaz.
     app.run_on_main_thread(move || unsafe {
@@ -182,9 +180,5 @@ pub fn reveal_shelf_item(path: String) -> Result<(), String> {
     if !contains(&path) {
         return Err("ese archivo no está en la lista".into());
     }
-    Command::new("explorer.exe")
-        .arg(format!("/select,{path}"))
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    Command::new("explorer.exe").arg(format!("/select,{path}")).spawn().map(|_| ()).map_err(|e| e.to_string())
 }

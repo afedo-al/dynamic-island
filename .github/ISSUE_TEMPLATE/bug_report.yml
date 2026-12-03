@@ -1,0 +1,58 @@
+name: Informe de fallo
+description: Algo no funciona como debería.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Si te has quedado sin barra de tareas, mira primero
+        [Solución de problemas](https://github.com/afedo-al/mareola#solución-de-problemas).
+
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa
+      description: Describe el fallo y qué esperabas que pasara.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Cómo reproducirlo
+      placeholder: |
+        1. Abre la pestaña Música
+        2. Pulsa una línea de la letra
+        3. …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Mareola
+      description: Ajustes → General → Actualizaciones.
+      placeholder: "1.0.1"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Versión de Windows
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+
+  - type: input
+    id: display
+    attributes:
+      label: Pantallas
+      description: Número de monitores, resolución y escala.
+      placeholder: "1 monitor, 1920×1080 al 125 %"
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Capturas o registros
+      description: Si es algo visual, una captura ayuda mucho. Revisa que no muestre datos personales.

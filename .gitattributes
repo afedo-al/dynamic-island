@@ -1,0 +1,14 @@
+# Texto normalizado a LF en el repositorio; los scripts de Windows, en CRLF.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.nsh text eol=crlf
+
+# Binarios
+*.png binary
+*.gif binary
+*.ico binary
+*.icns binary
+
+# Generados: fuera de los diffs y de las estadísticas de lenguajes.
+package-lock.json -diff linguist-generated
+src-tauri/Cargo.lock -diff linguist-generated

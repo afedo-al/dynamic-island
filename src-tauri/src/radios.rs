@@ -19,20 +19,13 @@ fn all() -> windows::core::Result<Vec<Radio>> {
 }
 
 fn state_of(radios: &[Radio], kind: RadioKind) -> Option<bool> {
-    radios
-        .iter()
-        .find(|r| r.Kind().ok() == Some(kind))
-        .and_then(|r| r.State().ok())
-        .map(|s| s == RadioState::On)
+    radios.iter().find(|r| r.Kind().ok() == Some(kind)).and_then(|r| r.State().ok()).map(|s| s == RadioState::On)
 }
 
 #[tauri::command]
 pub async fn get_radios() -> Radios {
     let radios = all().unwrap_or_default();
-    Radios {
-        wifi: state_of(&radios, RadioKind::WiFi),
-        bluetooth: state_of(&radios, RadioKind::Bluetooth),
-    }
+    Radios { wifi: state_of(&radios, RadioKind::WiFi), bluetooth: state_of(&radios, RadioKind::Bluetooth) }
 }
 
 #[tauri::command]
@@ -46,10 +39,7 @@ pub async fn set_radio(kind: String, on: bool) -> Result<(), String> {
     let _ = Radio::RequestAccessAsync().and_then(|op| op.get());
     let state = if on { RadioState::On } else { RadioState::Off };
     for radio in radios.iter().filter(|r| r.Kind().ok() == Some(kind)) {
-        radio
-            .SetStateAsync(state)
-            .and_then(|op| op.get())
-            .map_err(|e| e.to_string())?;
+        radio.SetStateAsync(state).and_then(|op| op.get()).map_err(|e| e.to_string())?;
     }
     Ok(())
 }

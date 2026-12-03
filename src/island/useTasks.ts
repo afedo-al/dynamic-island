@@ -62,7 +62,10 @@ export function useTasks() {
 
   const today = dayKey(new Date(now));
   const todays = useMemo(
-    () => tasks.filter((t) => t.date === today).sort((a, b) => Number(a.done) - Number(b.done) || minutesOf(a.time) - minutesOf(b.time)),
+    () =>
+      tasks
+        .filter((t) => t.date === today)
+        .sort((a, b) => Number(a.done) - Number(b.done) || minutesOf(a.time) - minutesOf(b.time)),
     [tasks, today],
   );
 
@@ -94,11 +97,7 @@ export function useTasks() {
     const d = new Date(now);
     const mins = d.getHours() * 60 + d.getMinutes();
     return todays.filter(
-      (t) =>
-        !t.done &&
-        t.time &&
-        minutesOf(t.time) <= mins &&
-        (t.snoozeUntil ? now >= t.snoozeUntil : !t.reminded),
+      (t) => !t.done && t.time && minutesOf(t.time) <= mins && (t.snoozeUntil ? now >= t.snoozeUntil : !t.reminded),
     );
   }, [todays, now]);
 
@@ -131,8 +130,10 @@ export function useTasks() {
     [toggle, snooze],
   );
 
-  const next = todays.find((t) => !t.done && t.time && minutesOf(t.time) >= new Date(now).getHours() * 60 + new Date(now).getMinutes())
-    ?? todays.find((t) => !t.done);
+  const next =
+    todays.find(
+      (t) => !t.done && t.time && minutesOf(t.time) >= new Date(now).getHours() * 60 + new Date(now).getMinutes(),
+    ) ?? todays.find((t) => !t.done);
   const pending = todays.filter((t) => !t.done).length;
 
   return { today: todays, pending, next, add, toggle, remove, reminders, handleAction };

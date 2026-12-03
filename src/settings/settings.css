@@ -39,7 +39,9 @@ aside {
   height: 12px;
   border-radius: 6px;
   background: #000;
-  box-shadow: 0 0 0 2px var(--accent), 0 0 14px -2px var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 14px -2px var(--accent);
 }
 
 aside nav {
@@ -254,7 +256,9 @@ h2 {
 }
 
 .swatch.on {
-  box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px currentColor;
+  box-shadow:
+    0 0 0 2px var(--surface-raised),
+    0 0 0 4px currentColor;
   color: var(--text);
 }
 
@@ -376,7 +380,9 @@ h2 {
   text-align: left;
   cursor: default;
   box-shadow: inset 0 0 0 1px var(--hairline);
-  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.2s;
+  transition:
+    transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1),
+    box-shadow 0.2s;
 }
 
 .style-card:hover {
@@ -384,7 +390,9 @@ h2 {
 }
 
 .style-card.on {
-  box-shadow: inset 0 0 0 2px var(--accent), 0 6px 18px -8px var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 6px 18px -8px var(--accent);
 }
 
 .style-label {
@@ -424,8 +432,7 @@ h2 {
   overflow: hidden;
   background:
     radial-gradient(120% 90% at 20% 0%, #3b82f6 0%, transparent 60%),
-    radial-gradient(90% 80% at 100% 100%, #8b5cf6 0%, transparent 60%),
-    #1e293b;
+    radial-gradient(90% 80% at 100% 100%, #8b5cf6 0%, transparent 60%), #1e293b;
 }
 
 .mini.island {
@@ -454,8 +461,13 @@ h2 {
 }
 
 @keyframes mini-morph {
-  0%, 100% { width: 56px; }
-  50% { width: 82px; }
+  0%,
+  100% {
+    width: 56px;
+  }
+  50% {
+    width: 82px;
+  }
 }
 
 .mini-dot {
@@ -478,7 +490,9 @@ h2 {
 
 .mini[data-style="glass"] .mini-pill {
   background: linear-gradient(160deg, rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.05)), rgb(18 18 24 / 0.6);
-  box-shadow: 0 4px 10px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.3);
+  box-shadow:
+    0 4px 10px rgb(0 0 0 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.3);
 }
 
 .mini[data-style="neon"] .mini-pill {
@@ -514,7 +528,9 @@ h2 {
 }
 
 @keyframes drift-mini {
-  to { transform: translateX(30%); }
+  to {
+    transform: translateX(30%);
+  }
 }
 
 .mini-dock {
@@ -549,14 +565,28 @@ h2 {
   animation: mini-hop 2.4s ease-in-out infinite;
 }
 
-.mini-icon:nth-child(2) { background: linear-gradient(135deg, #34d399, #22d3ee); }
-.mini-icon:nth-child(3) { background: linear-gradient(135deg, #60a5fa, #a78bfa); }
-.mini-icon:nth-child(4) { background: linear-gradient(135deg, #f87171, #fb923c); }
-.mini-icon:nth-child(5) { background: linear-gradient(135deg, #e5e7eb, #9ca3af); }
+.mini-icon:nth-child(2) {
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+}
+.mini-icon:nth-child(3) {
+  background: linear-gradient(135deg, #60a5fa, #a78bfa);
+}
+.mini-icon:nth-child(4) {
+  background: linear-gradient(135deg, #f87171, #fb923c);
+}
+.mini-icon:nth-child(5) {
+  background: linear-gradient(135deg, #e5e7eb, #9ca3af);
+}
 
 @keyframes mini-hop {
-  0%, 70%, 100% { transform: translateY(0) scale(1); }
-  80% { transform: translateY(-4px) scale(1.25); }
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    transform: translateY(-4px) scale(1.25);
+  }
 }
 
 /* Cinco estilos por fila caben mejor en una rejilla flexible. */
@@ -596,11 +626,15 @@ h2 {
 .mini[data-style="gradient"] .mini-pill {
   background: linear-gradient(120deg, var(--accent), #a78bfa, #f472b6, var(--accent));
   background-size: 300% 300%;
-  animation: mini-morph 3.2s ease-in-out infinite, mini-flow 6s ease-in-out infinite;
+  animation:
+    mini-morph 3.2s ease-in-out infinite,
+    mini-flow 6s ease-in-out infinite;
 }
 
 @keyframes mini-flow {
-  50% { background-position: 100% 50%; }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 .mini[data-style="sunset"] .mini-pill {
@@ -617,7 +651,9 @@ h2 {
 
 .mini[data-style="terminal"] .mini-pill {
   background: #020a04;
-  box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.5), 0 0 10px -2px #4ade80;
+  box-shadow:
+    inset 0 0 0 1px rgb(74 222 128 / 0.5),
+    0 0 10px -2px #4ade80;
 }
 
 .mini[data-style="terminal"] .mini-dot,
@@ -682,7 +718,8 @@ h2 {
 
 /* Miniaturas de los estilos de dock nuevos */
 .mini[data-style="aurora"] .mini-dock {
-  background: linear-gradient(90deg, rgb(34 211 238 / 0.55), rgb(168 85 247 / 0.55), rgb(52 211 153 / 0.5)), rgb(8 12 26 / 0.85);
+  background:
+    linear-gradient(90deg, rgb(34 211 238 / 0.55), rgb(168 85 247 / 0.55), rgb(52 211 153 / 0.5)), rgb(8 12 26 / 0.85);
 }
 
 .mini[data-style="ambient"] .mini-dock {

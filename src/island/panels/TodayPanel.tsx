@@ -231,20 +231,21 @@ function Widget({ kind, now, settings, weather, system, pomodoro, tasks }: Props
   switch (kind) {
     case "weather": {
       const wx = weather && weatherInfo(weather.code, weather.isDay);
-      body = wx && weather ? (
-        <>
-          <span className="w-label">{settings.weatherCity.split(",")[0] || "Clima"}</span>
-          <span className="w-big">
-            {wx.icon} {weather.temp}°
-          </span>
-          <span className="w-sub">{wx.label}</span>
-        </>
-      ) : (
-        <>
-          <span className="w-label">Clima</span>
-          <span className="w-sub">Sin ciudad</span>
-        </>
-      );
+      body =
+        wx && weather ? (
+          <>
+            <span className="w-label">{settings.weatherCity.split(",")[0] || "Clima"}</span>
+            <span className="w-big">
+              {wx.icon} {weather.temp}°
+            </span>
+            <span className="w-sub">{wx.label}</span>
+          </>
+        ) : (
+          <>
+            <span className="w-label">Clima</span>
+            <span className="w-sub">Sin ciudad</span>
+          </>
+        );
       break;
     }
     case "worldclock":
@@ -292,7 +293,7 @@ function Widget({ kind, now, settings, weather, system, pomodoro, tasks }: Props
       break;
     case "pomodoro":
       body = (
-        <button className="w-button" onClick={pomodoro.toggle}>
+        <button type="button" className="w-button" onClick={pomodoro.toggle}>
           <span className="w-label">{pomodoro.phase === "focus" ? "Enfoque" : "Descanso"}</span>
           <span className="w-big">{formatClock(pomodoro.remainingMs)}</span>
           <span className="w-sub">{pomodoro.running ? "Toca para pausar" : "Toca para empezar"}</span>
@@ -303,7 +304,7 @@ function Widget({ kind, now, settings, weather, system, pomodoro, tasks }: Props
       body = (
         <>
           <span className="w-label">Siguiente tarea</span>
-          <span className="w-big small">{tasks.next ? tasks.next.time ?? "Hoy" : "Libre"}</span>
+          <span className="w-big small">{tasks.next ? (tasks.next.time ?? "Hoy") : "Libre"}</span>
           <span className="w-sub">{tasks.next ? tasks.next.text : "Nada pendiente"}</span>
         </>
       );
@@ -314,15 +315,7 @@ function Widget({ kind, now, settings, weather, system, pomodoro, tasks }: Props
 
 // ---------- Tareas ----------
 
-function TaskList({
-  tasks,
-  adding,
-  setAdding,
-}: {
-  tasks: Tasks;
-  adding: boolean;
-  setAdding: (v: boolean) => void;
-}) {
+function TaskList({ tasks, adding, setAdding }: { tasks: Tasks; adding: boolean; setAdding: (v: boolean) => void }) {
   const [text, setText] = useState("");
   const [time, setTime] = useState("");
 
@@ -347,7 +340,7 @@ function TaskList({
     <section className="tasks">
       <header>
         <span className="day-label">Tareas</span>
-        <button className="task-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
+        <button type="button" className="task-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
           {adding ? "Cerrar" : "+ Añadir"}
         </button>
       </header>
@@ -364,6 +357,7 @@ function TaskList({
             transition={spring}
           >
             <input
+              // biome-ignore lint/a11y/noAutofocus: el campo aparece al pulsar «Añadir» y se espera escribir en él.
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -394,7 +388,12 @@ function TaskList({
                 exit={{ opacity: 0, x: 8 }}
                 transition={spring}
               >
-                <button className="check" onClick={() => tasks.toggle(t.id)} aria-label={t.done ? "Marcar pendiente" : "Marcar hecha"}>
+                <button
+                  type="button"
+                  className="check"
+                  onClick={() => tasks.toggle(t.id)}
+                  aria-label={t.done ? "Marcar pendiente" : "Marcar hecha"}
+                >
                   <AnimatePresence>
                     {t.done && (
                       <motion.svg viewBox="0 0 24 24" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
@@ -405,7 +404,7 @@ function TaskList({
                 </button>
                 <span className="task-text">{t.text}</span>
                 {t.time && <span className="task-time">{t.time}</span>}
-                <button className="task-del" onClick={() => tasks.remove(t.id)} aria-label="Borrar tarea">
+                <button type="button" className="task-del" onClick={() => tasks.remove(t.id)} aria-label="Borrar tarea">
                   ×
                 </button>
               </motion.li>

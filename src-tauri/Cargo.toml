@@ -1,9 +1,14 @@
 [package]
 name = "mareola"
 version = "1.0.1"
-description = "Island adaptable + dock para Windows"
+description = "Un Island dinámico y un dock que reemplaza la barra de tareas de Windows"
+authors = ["afedo-al"]
 license = "MIT"
+repository = "https://github.com/afedo-al/mareola"
+readme = "../README.md"
 edition = "2021"
+rust-version = "1.88"
+publish = false
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -45,7 +45,9 @@ fn removable_drives() -> BTreeMap<char, String> {
             continue;
         }
         let mut label = [0u16; 64];
-        let name = if unsafe { GetVolumeInformationW(PCWSTR(root.as_ptr()), Some(&mut label), None, None, None, None) }.is_ok() {
+        let name = if unsafe { GetVolumeInformationW(PCWSTR(root.as_ptr()), Some(&mut label), None, None, None, None) }
+            .is_ok()
+        {
             let n = label.iter().position(|&c| c == 0).unwrap_or(0);
             String::from_utf16_lossy(&label[..n])
         } else {
@@ -91,12 +93,20 @@ pub fn start(app: AppHandle) {
             if enabled {
                 for (letter, name) in &now {
                     if !drives.contains_key(letter) {
-                        let _ = app.emit_to("island", "device-alert", DeviceAlert { kind: "usb", name: name.clone(), connected: true });
+                        let _ = app.emit_to(
+                            "island",
+                            "device-alert",
+                            DeviceAlert { kind: "usb", name: name.clone(), connected: true },
+                        );
                     }
                 }
                 for (letter, name) in &drives {
                     if !now.contains_key(letter) {
-                        let _ = app.emit_to("island", "device-alert", DeviceAlert { kind: "usb", name: name.clone(), connected: false });
+                        let _ = app.emit_to(
+                            "island",
+                            "device-alert",
+                            DeviceAlert { kind: "usb", name: name.clone(), connected: false },
+                        );
                     }
                 }
             }
@@ -105,7 +115,11 @@ pub fn start(app: AppHandle) {
             let out = default_output();
             if let (Some((new_id, new_name)), Some((old_id, _))) = (&out, &output) {
                 if new_id != old_id && enabled {
-                    let _ = app.emit_to("island", "device-alert", DeviceAlert { kind: "audio", name: new_name.clone(), connected: true });
+                    let _ = app.emit_to(
+                        "island",
+                        "device-alert",
+                        DeviceAlert { kind: "audio", name: new_name.clone(), connected: true },
+                    );
                 }
             }
             if out.is_some() {

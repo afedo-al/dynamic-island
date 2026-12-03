@@ -7,7 +7,11 @@ import { useSettings, type Settings, type WidgetKind } from "../shared/useSettin
 type Section = "general" | "island" | "dock";
 
 const SECTIONS: { id: Section; label: string; icon: string }[] = [
-  { id: "general", label: "General", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" },
+  {
+    id: "general",
+    label: "General",
+    icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  },
   { id: "island", label: "Island", icon: "M7 4h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zM5 17h14M8 20h8" },
   { id: "dock", label: "Dock", icon: "M3 16h18v4H3zM6 12h3v4H6zM10.5 9h3v7h-3zM15 11h3v5h-3z" },
 ];
@@ -27,9 +31,16 @@ export function SettingsApp() {
         </div>
         <nav>
           {SECTIONS.map((s) => (
-            <button key={s.id} className={section === s.id ? "active" : ""} onClick={() => setSection(s.id)}>
+            <button
+              type="button"
+              key={s.id}
+              className={section === s.id ? "active" : ""}
+              onClick={() => setSection(s.id)}
+            >
               {section === s.id && <motion.span layoutId="nav-highlight" className="nav-highlight" />}
-              <svg viewBox="0 0 24 24"><path d={s.icon} /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d={s.icon} />
+              </svg>
               <span>{s.label}</span>
             </button>
           ))}
@@ -66,7 +77,11 @@ function General({ s, update }: Props) {
         <Row label="Tema" hint="Automático sigue el modo claro/oscuro de Windows.">
           <Segmented
             value={s.theme}
-            options={[["dark", "Oscuro"], ["light", "Claro"], ["auto", "Automático"]]}
+            options={[
+              ["dark", "Oscuro"],
+              ["light", "Claro"],
+              ["auto", "Automático"],
+            ]}
             onChange={(theme) => update({ theme })}
           />
         </Row>
@@ -74,6 +89,7 @@ function General({ s, update }: Props) {
           <div className="swatches">
             {ACCENTS.map((c) => (
               <button
+                type="button"
                 key={c}
                 className={`swatch ${s.accent === c ? "on" : ""}`}
                 style={{ background: c }}
@@ -151,7 +167,10 @@ function General({ s, update }: Props) {
         <Row label="Animaciones" hint="Reducidas: sin rebotes, giros ni destellos.">
           <Segmented
             value={s.motion}
-            options={[["full", "Completas"], ["reduced", "Reducidas"]]}
+            options={[
+              ["full", "Completas"],
+              ["reduced", "Reducidas"],
+            ]}
             onChange={(motion) => update({ motion })}
           />
         </Row>
@@ -161,7 +180,7 @@ function General({ s, update }: Props) {
           <Toggle on={s.autostart} onChange={(autostart) => update({ autostart })} />
         </Row>
         <Row label="Bienvenida" hint="Vuelve a ver la presentación y las opciones iniciales.">
-          <button className="plain-button" onClick={() => invoke("open_welcome").catch(() => {})}>
+          <button type="button" className="plain-button" onClick={() => invoke("open_welcome").catch(() => {})}>
             Abrir
           </button>
         </Row>
@@ -194,23 +213,39 @@ function StylePicker<T extends string>({
     <div className="style-grid" role="radiogroup">
       {options.map(([id, label, hint]) => (
         <button
+          type="button"
           key={id}
           role="radio"
           aria-checked={value === id}
           className={`style-card ${value === id ? "on" : ""}`}
           onClick={() => onChange(id)}
         >
-          <span className={`mini ${kind === "shape" ? "island shape" : kind === "docklayout" ? "dock layout" : kind}`} data-style={kind === "shape" || kind === "docklayout" ? undefined : id} data-shape={kind === "shape" ? id : undefined} data-layout={kind === "docklayout" ? id : undefined}>
+          <span
+            className={`mini ${kind === "shape" ? "island shape" : kind === "docklayout" ? "dock layout" : kind}`}
+            data-style={kind === "shape" || kind === "docklayout" ? undefined : id}
+            data-shape={kind === "shape" ? id : undefined}
+            data-layout={kind === "docklayout" ? id : undefined}
+          >
             {kind === "docklayout" ? (
               id === "split" ? (
                 <span className="mini-caps">
-                  <span className="mini-dock cap"><span className="mini-icon" /></span>
-                  <span className="mini-dock cap">{[0, 1, 2].map((i) => <span key={i} className="mini-icon" />)}</span>
-                  <span className="mini-dock cap"><span className="mini-icon" /></span>
+                  <span className="mini-dock cap">
+                    <span className="mini-icon" />
+                  </span>
+                  <span className="mini-dock cap">
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} className="mini-icon" />
+                    ))}
+                  </span>
+                  <span className="mini-dock cap">
+                    <span className="mini-icon" />
+                  </span>
                 </span>
               ) : (
                 <span className={`mini-dock ${id === "full" ? "wide" : ""}`}>
-                  {[0, 1, 2, 3, 4].map((i) => <span key={i} className="mini-icon" style={{ animationDelay: `${i * 0.12}s` }} />)}
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <span key={i} className="mini-icon" style={{ animationDelay: `${i * 0.12}s` }} />
+                  ))}
                 </span>
               )
             ) : kind === "shape" ? (
@@ -242,7 +277,11 @@ function StylePicker<T extends string>({
           </span>
           <span className="style-label">{label}</span>
           <span className="style-hint">{hint}</span>
-          {value === id && <motion.span layoutId={`style-check-${kind}`} className="style-check">✓</motion.span>}
+          {value === id && (
+            <motion.span layoutId={`style-check-${kind}`} className="style-check">
+              ✓
+            </motion.span>
+          )}
         </button>
       ))}
     </div>
@@ -302,24 +341,44 @@ function IslandSection({ s, update }: Props) {
         </Row>
       </Group>
       <Group title="Más avisos">
-        <Row label="Dispositivos" hint="Avisa al conectar o retirar un USB y al cambiar la salida de audio (auriculares, Bluetooth…).">
+        <Row
+          label="Dispositivos"
+          hint="Avisa al conectar o retirar un USB y al cambiar la salida de audio (auriculares, Bluetooth…)."
+        >
           <Toggle on={s.deviceAlerts} onChange={(deviceAlerts) => update({ deviceAlerts })} />
         </Row>
         <Row label="Batería baja" hint="Avisa al bajar de este nivel, y cada 5 % menos, si no está cargando.">
           <Select
             value={String(s.lowBattery)}
-            options={[["0", "Nunca"], ["10", "10 %"], ["15", "15 %"], ["20", "20 %"], ["25", "25 %"], ["30", "30 %"]]}
+            options={[
+              ["0", "Nunca"],
+              ["10", "10 %"],
+              ["15", "15 %"],
+              ["20", "20 %"],
+              ["25", "25 %"],
+              ["30", "30 %"],
+            ]}
             onChange={(v) => update({ lowBattery: Number(v) })}
           />
         </Row>
-        <Row label="Apartarse en pantalla completa" hint="En juegos, vídeos o presentaciones, el Island y el dock se esconden. Acerca el cursor al borde para verlos.">
+        <Row
+          label="Apartarse en pantalla completa"
+          hint="En juegos, vídeos o presentaciones, el Island y el dock se esconden. Acerca el cursor al borde para verlos."
+        >
           <Toggle on={s.hideInFullscreen} onChange={(hideInFullscreen) => update({ hideInFullscreen })} />
         </Row>
       </Group>
       <Group title="Clima">
         <WeatherCity s={s} update={update} />
         <Row label="Unidad">
-          <Segmented value={s.tempUnit} options={[["c", "°C"], ["f", "°F"]]} onChange={(tempUnit) => update({ tempUnit })} />
+          <Segmented
+            value={s.tempUnit}
+            options={[
+              ["c", "°C"],
+              ["f", "°F"],
+            ]}
+            onChange={(tempUnit) => update({ tempUnit })}
+          />
         </Row>
       </Group>
       <Group title="Archivos">
@@ -339,10 +398,17 @@ function DockSection({ s, update }: Props) {
         <Row label="Ocultar la barra de tareas de Windows" hint="El dock la reemplaza. Se restaura al salir.">
           <Toggle on={s.hideTaskbar} onChange={(hideTaskbar) => update({ hideTaskbar })} />
         </Row>
-        <Row label="Modo" hint="Inteligente: se esconde solo cuando una ventana lo tapa. Auto-ocultar: aparece al llevar el cursor al borde.">
+        <Row
+          label="Modo"
+          hint="Inteligente: se esconde solo cuando una ventana lo tapa. Auto-ocultar: aparece al llevar el cursor al borde."
+        >
           <Segmented
             value={s.dockMode}
-            options={[["fixed", "Fijo"], ["smart", "Inteligente"], ["autohide", "Auto-ocultar"]]}
+            options={[
+              ["fixed", "Fijo"],
+              ["smart", "Inteligente"],
+              ["autohide", "Auto-ocultar"],
+            ]}
             onChange={(dockMode) => update({ dockMode })}
           />
         </Row>
@@ -400,7 +466,11 @@ function WeatherCity({ s, update }: Props) {
   };
 
   const choose = (p: Place) => {
-    update({ weatherCity: [p.name, p.country].filter(Boolean).join(", "), weatherLat: p.latitude, weatherLon: p.longitude });
+    update({
+      weatherCity: [p.name, p.country].filter(Boolean).join(", "),
+      weatherLat: p.latitude,
+      weatherLon: p.longitude,
+    });
     setResults(null);
     setQuery("");
   };
@@ -410,7 +480,9 @@ function WeatherCity({ s, update }: Props) {
       <div className="row-text">
         <span className="row-label">Ciudad</span>
         <span className="row-hint">
-          {s.weatherCity ? `Mostrando el clima de ${s.weatherCity}.` : "Elige una ciudad para ver el clima en el Island."}
+          {s.weatherCity
+            ? `Mostrando el clima de ${s.weatherCity}.`
+            : "Elige una ciudad para ver el clima en el Island."}
         </span>
       </div>
       <form
@@ -423,7 +495,11 @@ function WeatherCity({ s, update }: Props) {
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar ciudad…" />
         <button type="submit">Buscar</button>
         {s.weatherCity && (
-          <button type="button" className="ghost" onClick={() => update({ weatherCity: "", weatherLat: null, weatherLon: null })}>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => update({ weatherCity: "", weatherLat: null, weatherLon: null })}
+          >
             Quitar
           </button>
         )}
@@ -434,7 +510,7 @@ function WeatherCity({ s, update }: Props) {
           {results.length === 0 && <li className="none">Sin resultados</li>}
           {results.map((p) => (
             <li key={`${p.latitude},${p.longitude}`}>
-              <button onClick={() => choose(p)}>
+              <button type="button" onClick={() => choose(p)}>
                 <strong>{p.name}</strong>
                 <span>{[p.admin1, p.country].filter(Boolean).join(", ")}</span>
               </button>
@@ -514,7 +590,9 @@ function UpdateRow() {
   const [version, setVersion] = useState("");
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
   useEffect(() => {
-    getVersion().then(setVersion).catch(() => {});
+    getVersion()
+      .then(setVersion)
+      .catch(() => {});
   }, []);
 
   const check = async () => {
@@ -547,11 +625,12 @@ function UpdateRow() {
   return (
     <Row label={version ? `Mareola ${version}` : "Mareola"} hint={hint}>
       {state.kind === "available" ? (
-        <button className="plain-button" onClick={install}>
+        <button type="button" className="plain-button" onClick={install}>
           Instalar
         </button>
       ) : (
         <button
+          type="button"
           className="plain-button"
           onClick={check}
           disabled={state.kind === "checking" || state.kind === "installing"}
@@ -586,7 +665,13 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+    <button
+      type="button"
+      className={`toggle ${on ? "on" : ""}`}
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+    >
       <motion.span className="knob" layout transition={{ type: "spring", stiffness: 600, damping: 34 }} />
     </button>
   );
@@ -604,8 +689,17 @@ function Segmented<T extends string>({
   return (
     <div className="segmented" role="radiogroup">
       {options.map(([v, label]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>
-          {value === v && <motion.span layoutId={`seg-${options.map((o) => o[0]).join("")}`} className="seg-highlight" />}
+        <button
+          type="button"
+          key={v}
+          role="radio"
+          aria-checked={value === v}
+          className={value === v ? "on" : ""}
+          onClick={() => onChange(v)}
+        >
+          {value === v && (
+            <motion.span layoutId={`seg-${options.map((o) => o[0]).join("")}`} className="seg-highlight" />
+          )}
           <span>{label}</span>
         </button>
       ))}

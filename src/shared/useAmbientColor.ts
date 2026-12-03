@@ -30,7 +30,10 @@ export function useAmbientColor(src: string | null | undefined, fallback = "#6e8
       if (!ctx) return;
       ctx.drawImage(img, 0, 0, size, size);
       const { data } = ctx.getImageData(0, 0, size, size);
-      let r = 0, g = 0, b = 0, total = 0;
+      let r = 0,
+        g = 0,
+        b = 0,
+        total = 0;
       for (let i = 0; i < data.length; i += 4) {
         const [pr, pg, pb] = [data[i], data[i + 1], data[i + 2]];
         const max = Math.max(pr, pg, pb);

@@ -15,13 +15,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use windows::core::BOOL;
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{
-    DwmQueryThumbnailSourceSize, DwmRegisterThumbnail, DwmUnregisterThumbnail,
-    DwmUpdateThumbnailProperties, DWM_THUMBNAIL_PROPERTIES, DWM_TNP_OPACITY,
-    DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY, DWM_TNP_VISIBLE,
+    DwmQueryThumbnailSourceSize, DwmRegisterThumbnail, DwmUnregisterThumbnail, DwmUpdateThumbnailProperties,
+    DWM_THUMBNAIL_PROPERTIES, DWM_TNP_OPACITY, DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY, DWM_TNP_VISIBLE,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, GetWindowRect, SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE,
-    SWP_SHOWWINDOW, SW_HIDE,
+    GetCursorPos, GetWindowRect, SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_HIDE,
 };
 
 use crate::win;
@@ -51,7 +49,7 @@ static THUMBS: Mutex<Vec<isize>> = Mutex::new(Vec::new());
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn hwnd_of(w: &tauri::WebviewWindow) -> Option<HWND> {
-    w.hwnd().ok().map(|h| HWND(h.0 as *mut c_void))
+    w.hwnd().ok().map(|h| HWND(h.0))
 }
 
 fn clear_thumbs() {
@@ -76,9 +74,17 @@ fn hide(app: &AppHandle) {
 
 /// `anchor_x`/`anchor_w`: posición y ancho del icono, en px lógicos de la ventana del dock.
 #[tauri::command]
-pub async fn show_previews(app: AppHandle, dock: String, hwnds: Vec<i64>, anchor_x: f64, anchor_w: f64) -> Result<(), String> {
+pub async fn show_previews(
+    app: AppHandle,
+    dock: String,
+    hwnds: Vec<i64>,
+    anchor_x: f64,
+    anchor_w: f64,
+) -> Result<(), String> {
     let preview = app.get_webview_window("preview").ok_or("sin ventana preview")?;
-    if !dock.starts_with("dock") { return Err("dock inválido".into()); }
+    if !dock.starts_with("dock") {
+        return Err("dock inválido".into());
+    }
     let dock = app.get_webview_window(&dock).ok_or("sin ventana dock")?;
     let (Some(dest), Some(dock_hwnd)) = (hwnd_of(&preview), hwnd_of(&dock)) else {
         return Err("ventanas no listas".into());
@@ -119,12 +125,7 @@ pub async fn show_previews(app: AppHandle, dock: String, hwnds: Vec<i64>, anchor
         });
 
         // Zona disponible para la miniatura, ajustada a su proporción.
-        let area = (
-            cx + THUMB_INSET,
-            PAD + THUMB_INSET,
-            CARD_W - THUMB_INSET * 2.0,
-            CARD_H - THUMB_INSET - TITLE_H,
-        );
+        let area = (cx + THUMB_INSET, PAD + THUMB_INSET, CARD_W - THUMB_INSET * 2.0, CARD_H - THUMB_INSET - TITLE_H);
         unsafe {
             let Ok(thumb) = DwmRegisterThumbnail(dest, source) else { continue };
             let (mut w, mut h) = (area.2, area.3);

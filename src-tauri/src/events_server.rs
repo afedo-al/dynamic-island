@@ -61,9 +61,7 @@ static PENDING: Mutex<Option<HashMap<String, Vec<String>>>> = Mutex::new(None);
 const MAX_PENDING: usize = 20;
 
 fn valid_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.len() <= 64
-        && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c))
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c))
 }
 
 fn clip(s: String, max: usize) -> String {
@@ -87,10 +85,7 @@ impl Activity {
         self.source = self.source.map(|s| clip(s, 40));
         self.subtitle = self.subtitle.map(|s| clip(s, 120));
         self.icon = self.icon.map(|s| clip(s, 4));
-        self.progress = self
-            .progress
-            .filter(|p| p.is_finite())
-            .map(|p| p.clamp(0.0, 1.0));
+        self.progress = self.progress.filter(|p| p.is_finite()).map(|p| p.clamp(0.0, 1.0));
         self.priority = self.priority.map(|p| p.clamp(-100, 100));
         self.ttl = self.ttl.map(|t| t.min(86_400));
         self.accent = self.accent.filter(|c| valid_color(c));
@@ -125,11 +120,7 @@ pub fn activity_action(app: AppHandle, activity_id: String, action_id: String) -
 }
 
 fn take_actions(activity_id: &str) -> Vec<String> {
-    PENDING
-        .lock()
-        .ok()
-        .and_then(|mut p| p.as_mut().and_then(|m| m.remove(activity_id)))
-        .unwrap_or_default()
+    PENDING.lock().ok().and_then(|mut p| p.as_mut().and_then(|m| m.remove(activity_id))).unwrap_or_default()
 }
 
 pub fn start(app: AppHandle) {
@@ -148,13 +139,8 @@ pub fn start(app: AppHandle) {
 }
 
 fn reply(req: Request, code: u16, body: String) {
-    let header = Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..])
-        .expect("cabecera válida");
-    let _ = req.respond(
-        Response::from_string(body)
-            .with_status_code(code)
-            .with_header(header),
-    );
+    let header = Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).expect("cabecera válida");
+    let _ = req.respond(Response::from_string(body).with_status_code(code).with_header(header));
 }
 
 fn error(req: Request, code: u16, msg: &str) {
@@ -177,10 +163,7 @@ fn handle(app: &AppHandle, mut req: Request) {
             if read.is_err() || body.len() as u64 > MAX_BODY {
                 return error(req, 413, "cuerpo demasiado grande o inválido");
             }
-            match serde_json::from_str::<Activity>(&body)
-                .map_err(|e| e.to_string())
-                .and_then(Activity::sanitize)
-            {
+            match serde_json::from_str::<Activity>(&body).map_err(|e| e.to_string()).and_then(Activity::sanitize) {
                 Ok(activity) => {
                     let _ = app.emit_to("island", "activity-upsert", &activity);
                     reply(req, 200, r#"{"ok":true}"#.into())

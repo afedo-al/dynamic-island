@@ -46,7 +46,9 @@ const isUwpHost = (path: string) => /applicationframehost\.exe$/i.test(path);
 function usePinned() {
   const [pinned, setPinned] = useState<PinnedApp[]>([]);
   useEffect(() => {
-    invoke<PinnedApp[]>("get_pinned").then(setPinned).catch(() => {});
+    invoke<PinnedApp[]>("get_pinned")
+      .then(setPinned)
+      .catch(() => {});
   }, []);
   const save = useCallback((next: PinnedApp[]) => {
     setPinned(next);
@@ -73,7 +75,14 @@ function useItems(windows: WindowInfo[], pinned: PinnedApp[]): Item[] {
     const pinnedItems: Item[] = pinned.map((p) => {
       const r = running.get(keyOf(p.path));
       running.delete(keyOf(p.path));
-      return { key: keyOf(p.path), name: p.name, path: p.path, icon: r?.icon ?? p.icon, pinned: true, windows: r?.windows ?? [] };
+      return {
+        key: keyOf(p.path),
+        name: p.name,
+        path: p.path,
+        icon: r?.icon ?? p.icon,
+        pinned: true,
+        windows: r?.windows ?? [],
+      };
     });
     order.current = [
       ...order.current.filter((k) => running.has(k)),
@@ -110,7 +119,10 @@ function useExtras(enabled: boolean) {
       setExtras([]);
       return;
     }
-    const load = () => invoke<Extra[] | null>("get_dock_extras").then((x) => setExtras(x ?? [])).catch(() => {});
+    const load = () =>
+      invoke<Extra[] | null>("get_dock_extras")
+        .then((x) => setExtras(x ?? []))
+        .catch(() => {});
     load();
     const t = window.setInterval(load, 15_000);
     return () => window.clearInterval(t);
@@ -132,9 +144,14 @@ export function Dock() {
   const ambient = useAmbientColor(artwork, settings.accent);
 
   useEffect(() => {
-    invoke<WindowInfo[]>("list_windows").then(setWindows).catch(() => {});
+    invoke<WindowInfo[]>("list_windows")
+      .then(setWindows)
+      .catch(() => {});
     // El monitor de este dock puede cambiar si se reordenan las pantallas.
-    const load = () => invoke<number>("dock_monitor").then(setMonitor).catch(() => {});
+    const load = () =>
+      invoke<number>("dock_monitor")
+        .then(setMonitor)
+        .catch(() => {});
     load();
     const t = window.setInterval(load, 5000);
     return () => window.clearInterval(t);
@@ -177,71 +194,73 @@ export function Dock() {
 
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
-    <div
-      className="dock-stage"
-      data-style={settings.dockStyle}
-      data-layout={layout}
-      style={{ "--ambient": ambient } as CSSProperties}
-    >
-      <motion.div
-        className={`dock ${split ? "" : surface}`}
-        layout
-        initial={{ y: 40, opacity: 0, scale: 0.96 }}
-        animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0, scale: 1 }}
-        transition={spring}
-        onMouseMove={(e) => mouseX.set(e.clientX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
+      <div
+        className="dock-stage"
+        data-style={settings.dockStyle}
+        data-layout={layout}
+        style={{ "--ambient": ambient } as CSSProperties}
       >
-        {!split && layers}
+        <motion.div
+          className={`dock ${split ? "" : surface}`}
+          layout
+          initial={{ y: 40, opacity: 0, scale: 0.96 }}
+          animate={{ y: visible ? 0 : 92, opacity: visible ? 1 : 0, scale: 1 }}
+          transition={spring}
+          onMouseMove={(e) => mouseX.set(e.clientX)}
+          onMouseLeave={() => mouseX.set(Infinity)}
+        >
+          {!split && layers}
 
-        <motion.div layout className={seg("start")} transition={spring}>
-          {split && layers}
-          <StartButton mouseX={mouseX} />
+          <motion.div layout className={seg("start")} transition={spring}>
+            {split && layers}
+            <StartButton mouseX={mouseX} />
+          </motion.div>
+          {!split && <span className="separator" />}
+
+          <motion.div layout className={seg("apps")} transition={spring}>
+            {split && layers}
+            <AnimatePresence initial={true}>
+              {items.map((item, i) => [
+                i === firstUnpinned && firstUnpinned > 0 && (
+                  <motion.span layout key="sep-pinned" className="separator" />
+                ),
+                <DockItem
+                  key={item.key}
+                  item={item}
+                  mouseX={mouseX}
+                  previews={settings.dockPreviews}
+                  delay={cascade ? 0.15 + i * 0.035 : 0}
+                  onTogglePin={() => togglePin(item)}
+                />,
+              ])}
+            </AnimatePresence>
+          </motion.div>
+
+          {extras.length > 0 && (
+            <>
+              {!split && <span className="separator" />}
+              <motion.div layout className={seg("extras")} transition={spring}>
+                {split && layers}
+                <AnimatePresence initial={true}>
+                  {extras.map((x) => (
+                    <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            </>
+          )}
+
+          {settings.dockStatus && (
+            <>
+              {!split && <span className="separator seg-status-sep" />}
+              <motion.div layout className={seg("status")} transition={spring}>
+                {split && layers}
+                <StatusArea clock24={settings.clock24} />
+              </motion.div>
+            </>
+          )}
         </motion.div>
-        {!split && <span className="separator" />}
-
-        <motion.div layout className={seg("apps")} transition={spring}>
-          {split && layers}
-          <AnimatePresence initial={true}>
-            {items.map((item, i) => [
-              i === firstUnpinned && firstUnpinned > 0 && <motion.span layout key="sep-pinned" className="separator" />,
-              <DockItem
-                key={item.key}
-                item={item}
-                mouseX={mouseX}
-                previews={settings.dockPreviews}
-                delay={cascade ? 0.15 + i * 0.035 : 0}
-                onTogglePin={() => togglePin(item)}
-              />,
-            ])}
-          </AnimatePresence>
-        </motion.div>
-
-        {extras.length > 0 && (
-          <>
-            {!split && <span className="separator" />}
-            <motion.div layout className={seg("extras")} transition={spring}>
-              {split && layers}
-              <AnimatePresence initial={true}>
-                {extras.map((x) => (
-                  <ExtraItem key={`extra-${x.id}`} extra={x} mouseX={mouseX} />
-                ))}
-              </AnimatePresence>
-            </motion.div>
-          </>
-        )}
-
-        {settings.dockStatus && (
-          <>
-            {!split && <span className="separator seg-status-sep" />}
-            <motion.div layout className={seg("status")} transition={spring}>
-              {split && layers}
-              <StatusArea clock24={settings.clock24} />
-            </motion.div>
-          </>
-        )}
-      </motion.div>
-    </div>
+      </div>
     </MotionConfig>
   );
 }
@@ -270,7 +289,9 @@ function useArtwork(enabled: boolean): string | null {
       setArt(null);
       return;
     }
-    invoke<MediaState | null>("media_current").then((m) => setArt(m?.artwork ?? null)).catch(() => {});
+    invoke<MediaState | null>("media_current")
+      .then((m) => setArt(m?.artwork ?? null))
+      .catch(() => {});
   }, [enabled]);
   useTauriEvent<MediaState | null>("media-update", (m) => enabled && setArt(m?.artwork ?? null));
   return art;
@@ -287,8 +308,13 @@ function StatusArea({ clock24 }: { clock24: boolean }) {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    invoke<SystemStats | null>("system_stats").then((s) => s && setStats(s)).catch(() => {});
-    const loadRadios = () => invoke<Radios>("get_radios").then(setRadios).catch(() => {});
+    invoke<SystemStats | null>("system_stats")
+      .then((s) => s && setStats(s))
+      .catch(() => {});
+    const loadRadios = () =>
+      invoke<Radios>("get_radios")
+        .then(setRadios)
+        .catch(() => {});
     loadRadios();
     const r = window.setInterval(loadRadios, 15_000);
     // El reloj muestra horas y minutos: basta con actualizarlo al cambiar de minuto.
@@ -313,13 +339,22 @@ function StatusArea({ clock24 }: { clock24: boolean }) {
 
   return (
     <motion.div layout className="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <button className="status-group" title="Configuración rápida" onClick={() => open("quick")}>
+      <button type="button" className="status-group" title="Configuración rápida" onClick={() => open("quick")}>
         {radios?.wifi != null && (
-          <svg viewBox="0 0 24 24" className={radios.wifi ? "" : "off"} aria-label={radios.wifi ? "Wi-Fi activado" : "Wi-Fi desactivado"}>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className={radios.wifi ? "" : "off"}
+            aria-label={radios.wifi ? "Wi-Fi activado" : "Wi-Fi desactivado"}
+          >
             <path d="M12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 13a7 7 0 0 1 5 2.1l-1.4 1.4a5 5 0 0 0-7.2 0L7 15.1A7 7 0 0 1 12 13zm0-5a12 12 0 0 1 8.5 3.5l-1.4 1.4a10 10 0 0 0-14.2 0L3.5 11.5A12 12 0 0 1 12 8z" />
           </svg>
         )}
-        <svg viewBox="0 0 24 24" aria-label={vol ? `Volumen ${Math.round(vol.level * 100)}%` : "Volumen"}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          aria-label={vol ? `Volumen ${Math.round(vol.level * 100)}%` : "Volumen"}
+        >
           <path d="M4 9h4l5-4v14l-5-4H4z" />
           {vol?.muted && <path d="M16 9l5 5m0-5-5 5" className="stroke" />}
           {[1, 2, 3].map((n) => (
@@ -335,16 +370,32 @@ function StatusArea({ clock24 }: { clock24: boolean }) {
           <span className={`status-battery ${battery.percent <= 20 && !battery.charging ? "low" : ""}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="7" width="18" height="10" rx="3" className="stroke" />
-              <rect x="4" y="9" width={Math.max(1.5, (battery.percent / 100) * 14)} height="6" rx="1.6" className="level" />
+              <rect
+                x="4"
+                y="9"
+                width={Math.max(1.5, (battery.percent / 100) * 14)}
+                height="6"
+                rx="1.6"
+                className="level"
+              />
               {battery.charging && <path d="M12.5 8.5 9 12.6h2.6l-1 3.2 3.6-4.2h-2.6z" className="bolt" />}
             </svg>
             {battery.percent}%
           </span>
         )}
       </button>
-      <button className="status-clock" title="Notificaciones y calendario" onClick={() => open("notifications")}>
-        <span className="clock-time">{now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !clock24 })}</span>
-        <span className="clock-date">{now.toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
+      <button
+        type="button"
+        className="status-clock"
+        title="Notificaciones y calendario"
+        onClick={() => open("notifications")}
+      >
+        <span className="clock-time">
+          {now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !clock24 })}
+        </span>
+        <span className="clock-date">
+          {now.toLocaleDateString("es", { day: "2-digit", month: "2-digit", year: "numeric" })}
+        </span>
       </button>
     </motion.div>
   );
@@ -409,7 +460,11 @@ function ExtraItem({ extra, mouseX }: { extra: Extra; mouseX: MotionValue<number
       transition={spring}
     >
       <span className="item-icon">
-        {extra.icon ? <img src={extra.icon} alt="" draggable={false} /> : <span className="fallback">{extra.name[0]}</span>}
+        {extra.icon ? (
+          <img src={extra.icon} alt="" draggable={false} />
+        ) : (
+          <span className="fallback">{extra.name[0]}</span>
+        )}
       </span>
     </motion.button>
   );
@@ -463,7 +518,9 @@ function DockItem({
   };
   const onMouseLeave = () => window.clearTimeout(hoverTimer.current);
 
-  const closeAll = () => item.windows.forEach((w) => invoke("close_window", { hwnd: w.hwnd }).catch(() => {}));
+  const closeAll = () => {
+    for (const w of item.windows) invoke("close_window", { hwnd: w.hwnd }).catch(() => {});
+  };
 
   // Clic central = cerrar la ventana activa de la app (o abrir otra si no hay).
   const onAuxClick = (e: MouseEvent) => {
@@ -491,14 +548,25 @@ function DockItem({
           ]
         : []),
       ...(running
-        ? [{ id: "close", text: item.windows.length > 1 ? "Cerrar todas las ventanas" : "Cerrar ventana", action: closeAll }]
+        ? [
+            {
+              id: "close",
+              text: item.windows.length > 1 ? "Cerrar todas las ventanas" : "Cerrar ventana",
+              action: closeAll,
+            },
+          ]
         : []),
     ];
     const menu = await Menu.new({ items: entries });
     await menu.popup();
   };
 
-  const tooltip = item.windows.length === 1 ? item.windows[0].title : item.windows.length > 1 ? `${item.name} · ${item.windows.length} ventanas` : item.name;
+  const tooltip =
+    item.windows.length === 1
+      ? item.windows[0].title
+      : item.windows.length > 1
+        ? `${item.name} · ${item.windows.length} ventanas`
+        : item.name;
 
   return (
     <motion.button

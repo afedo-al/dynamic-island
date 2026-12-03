@@ -55,10 +55,7 @@ fn taskbar_windows() -> Vec<HWND> {
 }
 
 fn appbar_state() -> u32 {
-    let mut abd = APPBARDATA {
-        cbSize: std::mem::size_of::<APPBARDATA>() as u32,
-        ..Default::default()
-    };
+    let mut abd = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, ..Default::default() };
     unsafe { SHAppBarMessage(ABM_GETSTATE, &mut abd) as u32 }
 }
 

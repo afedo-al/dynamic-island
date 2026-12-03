@@ -28,8 +28,8 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Variant::{VariantClear, VariantToUInt32WithDefault, VARIANT, VT_I4};
 use windows::Win32::System::Wmi::{
-    IWbemClassObject, IWbemContext, IWbemLocator, IWbemServices, WbemLocator,
-    WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
+    IWbemClassObject, IWbemContext, IWbemLocator, IWbemServices, WbemLocator, WBEM_FLAG_FORWARD_ONLY,
+    WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
 };
 
 use crate::{audio, settings};

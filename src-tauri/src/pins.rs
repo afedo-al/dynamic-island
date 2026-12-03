@@ -31,28 +31,16 @@ fn file() -> Option<PathBuf> {
 
 fn is_launchable(path: &str) -> bool {
     let p = Path::new(path);
-    p.is_absolute()
-        && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"))
-        && p.is_file()
+    p.is_absolute() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) && p.is_file()
 }
 
 fn load() -> Vec<Pinned> {
-    file()
-        .and_then(|f| fs::read_to_string(f).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    file().and_then(|f| fs::read_to_string(f).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
 #[tauri::command]
 pub async fn get_pinned() -> Vec<PinnedApp> {
-    load()
-        .into_iter()
-        .map(|p| PinnedApp {
-            icon: win::file_icon(&p.path),
-            path: p.path,
-            name: p.name,
-        })
-        .collect()
+    load().into_iter().map(|p| PinnedApp { icon: win::file_icon(&p.path), path: p.path, name: p.name }).collect()
 }
 
 #[tauri::command]
@@ -60,10 +48,7 @@ pub async fn set_pinned(list: Vec<Pinned>) -> Result<(), String> {
     let list: Vec<Pinned> = list
         .into_iter()
         .filter(|p| is_launchable(&p.path))
-        .map(|p| Pinned {
-            name: p.name.chars().take(60).collect(),
-            path: p.path,
-        })
+        .map(|p| Pinned { name: p.name.chars().take(60).collect(), path: p.path })
         .take(MAX_PINNED)
         .collect();
     let path = file().ok_or("sin carpeta APPDATA")?;
@@ -82,21 +67,9 @@ pub async fn launch_app(path: String) -> Result<(), String> {
     }
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let file = wide(&path);
-    let dir = wide(
-        &Path::new(&path)
-            .parent()
-            .map(|d| d.to_string_lossy().into_owned())
-            .unwrap_or_default(),
-    );
+    let dir = wide(&Path::new(&path).parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default());
     let result = unsafe {
-        ShellExecuteW(
-            None,
-            w!("open"),
-            PCWSTR(file.as_ptr()),
-            PCWSTR::null(),
-            PCWSTR(dir.as_ptr()),
-            SW_SHOWNORMAL,
-        )
+        ShellExecuteW(None, w!("open"), PCWSTR(file.as_ptr()), PCWSTR::null(), PCWSTR(dir.as_ptr()), SW_SHOWNORMAL)
     };
     // ShellExecute devuelve un valor > 32 si todo salió bien.
     if result.0 as isize > 32 {

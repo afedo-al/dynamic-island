@@ -18,7 +18,9 @@ const slide = {
 export function useMedia(): MediaState | null {
   const [media, setMedia] = useState<MediaState | null>(null);
   useEffect(() => {
-    invoke<MediaState | null>("media_current").then(setMedia).catch(() => {});
+    invoke<MediaState | null>("media_current")
+      .then(setMedia)
+      .catch(() => {});
   }, []);
   useTauriEvent<MediaState | null>("media-update", setMedia);
   return media;
@@ -64,7 +66,7 @@ function useLineTracker(media: MediaState, lines: LyricLine[] | null) {
     return {
       set(p: number) {
         progress = p;
-        fns.forEach((fn) => fn(p));
+        for (const fn of fns) fn(p);
       },
       subscribe(fn: (p: number) => void) {
         fns.add(fn);
@@ -123,6 +125,7 @@ export function Marquee({
   const inner = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState({ overflow: 0, width: 0 });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hay que volver a medir cuando cambia el texto.
   useLayoutEffect(() => {
     const measure = () => {
       if (!box.current || !inner.current) return;
@@ -170,8 +173,12 @@ export function Marquee({
           className="marquee-loop"
           style={{ "--d": `${-distance}px`, animationDuration: `${Math.max(6, distance / 32)}s` } as CSSProperties}
         >
-          <span ref={inner} className={innerClassName}>{text}</span>
-          <span className={innerClassName} style={{ marginLeft: GAP }} aria-hidden="true">{text}</span>
+          <span ref={inner} className={innerClassName}>
+            {text}
+          </span>
+          <span className={innerClassName} style={{ marginLeft: GAP }} aria-hidden="true">
+            {text}
+          </span>
         </span>
       </span>
     );
@@ -218,7 +225,9 @@ function Artwork({ media, size, radius, glow }: { media: MediaState; size: numbe
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
           />
         ) : (
-          <span className="artwork placeholder" style={{ borderRadius: radius }}>♪</span>
+          <span className="artwork placeholder" style={{ borderRadius: radius }}>
+            ♪
+          </span>
         )}
       </AnimatePresence>
     </span>
@@ -229,7 +238,15 @@ function Artwork({ media, size, radius, glow }: { media: MediaState; size: numbe
  * Barras con el color de la carátula. Con `visualizer` (audio real del sistema)
  * siguen al sonido; sin ellos, usan una animación de reserva.
  */
-export function Bars({ playing, visualizer = false, max = 15 }: { playing: boolean; visualizer?: boolean; max?: number }) {
+export function Bars({
+  playing,
+  visualizer = false,
+  max = 15,
+}: {
+  playing: boolean;
+  visualizer?: boolean;
+  max?: number;
+}) {
   const live = useLevelsActive(visualizer) && playing;
   const refs = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -243,7 +260,7 @@ export function Bars({ playing, visualizer = false, max = 15 }: { playing: boole
     });
     return () => {
       stop();
-      refs.current.forEach((el) => el?.style.removeProperty("transform"));
+      for (const el of refs.current) el?.style.removeProperty("transform");
     };
   }, [live, max]);
 
@@ -275,7 +292,11 @@ function SlideText({ text, className, driver }: { text: string; className: strin
     <span className={`slide-text ${className}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={text} {...slide}>
-          <Marquee text={text} driver={driver} innerClassName={className.includes("lyric") ? "lyric-fill" : undefined} />
+          <Marquee
+            text={text}
+            driver={driver}
+            innerClassName={className.includes("lyric") ? "lyric-fill" : undefined}
+          />
         </motion.span>
       </AnimatePresence>
     </span>
@@ -309,11 +330,7 @@ export function MediaCompact({
   return (
     <>
       <Artwork media={media} size={24} radius={7} glow />
-      <SlideText
-        className={`title ${lyric ? "lyric" : ""}`}
-        text={lyric?.text ?? media.title}
-        driver={lyric?.driver}
-      />
+      <SlideText className={`title ${lyric ? "lyric" : ""}`} text={lyric?.text ?? media.title} driver={lyric?.driver} />
       <Bars playing={media.playing} visualizer={visualizer} />
     </>
   );
@@ -332,7 +349,13 @@ function WaveProgress({ progress, playing }: { progress: number; playing: boolea
   return (
     <div className="wave-track">
       <motion.div className="wave-played" animate={{ width: `${progress * 100}%` }} transition={spring}>
-        <svg className={`wave ${playing ? "moving" : ""}`} width="1200" height="10" viewBox="0 0 1200 10" aria-hidden="true">
+        <svg
+          className={`wave ${playing ? "moving" : ""}`}
+          width="1200"
+          height="10"
+          viewBox="0 0 1200 10"
+          aria-hidden="true"
+        >
           <path d={path} />
         </svg>
       </motion.div>
@@ -353,7 +376,7 @@ function LyricDots({ driver }: { driver?: LineDriver }) {
     });
   }, [driver]);
   return (
-    <span className={`lyric-dots ${driver ? "now" : ""}`} aria-label="Instrumental">
+    <span className={`lyric-dots ${driver ? "now" : ""}`} role="img" aria-label="Instrumental">
       {[0, 1, 2].map((i) => (
         <i
           key={i}
@@ -380,7 +403,12 @@ const LyricsView = memo(function LyricsView({ media, lyrics }: { media: MediaSta
   if (lyrics.status === "loading") {
     return (
       <div className="lyrics state">
-        <span className="lyrics-dots"><i /><i /><i /></span> Buscando la letra…
+        <span className="lyrics-dots">
+          <i />
+          <i />
+          <i />
+        </span>{" "}
+        Buscando la letra…
       </div>
     );
   }
@@ -405,10 +433,7 @@ const seek = (t: number) => invoke("media_seek", { positionMs: Math.max(0, t) })
 /** Solo se vuelve a dibujar al cambiar de línea; el resto va por el `driver`. */
 function SyncedLyrics({ media, lines: raw }: { media: MediaState; lines: LyricLine[] }) {
   // Intro larga: una "línea" vacía al principio para mostrar los puntos.
-  const lines = useMemo(
-    () => (raw.length && raw[0].t > INTRO_MIN_MS ? [{ t: 0, text: "" }, ...raw] : raw),
-    [raw],
-  );
+  const lines = useMemo(() => (raw.length && raw[0].t > INTRO_MIN_MS ? [{ t: 0, text: "" }, ...raw] : raw), [raw]);
   const { index, driver } = useLineTracker(media, lines);
 
   return (
@@ -527,8 +552,15 @@ export function MediaCard({
       <div className="media-bottom">
         {media.durationMs > 0 && <ProgressRow media={media} />}
         <div className="controls">
-          <motion.button whileTap={{ scale: 0.85 }} aria-label="Anterior" disabled={!media.canPrevious} onClick={call("media_previous")}>
-            <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></svg>
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            aria-label="Anterior"
+            disabled={!media.canPrevious}
+            onClick={call("media_previous")}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M6 5h2v14H6zM20 5v14L9 12z" />
+            </svg>
           </motion.button>
           <motion.button
             whileTap={{ scale: 0.85 }}
@@ -549,8 +581,15 @@ export function MediaCard({
               </motion.svg>
             </AnimatePresence>
           </motion.button>
-          <motion.button whileTap={{ scale: 0.85 }} aria-label="Siguiente" disabled={!media.canNext} onClick={call("media_next")}>
-            <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            aria-label="Siguiente"
+            disabled={!media.canNext}
+            onClick={call("media_next")}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M16 5h2v14h-2zM4 5v14l11-7z" />
+            </svg>
           </motion.button>
         </div>
       </div>

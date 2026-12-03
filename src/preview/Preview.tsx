@@ -45,13 +45,12 @@ export function Preview() {
           transition={{ type: "spring", stiffness: 500, damping: 34, delay: i * 0.03 }}
           onClick={() => activate(c.hwnd)}
         >
-          <div className="thumb">
-            {c.icon && <img className="thumb-fallback" src={c.icon} alt="" />}
-          </div>
+          <div className="thumb">{c.icon && <img className="thumb-fallback" src={c.icon} alt="" />}</div>
           <div className="caption">
             {c.icon && <img src={c.icon} alt="" />}
             <span>{c.title}</span>
             <button
+              type="button"
               aria-label="Cerrar ventana"
               onClick={(e) => {
                 e.stopPropagation();

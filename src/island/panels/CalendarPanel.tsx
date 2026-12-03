@@ -29,13 +29,19 @@ export function CalendarPanel({ pomodoro }: { pomodoro: Pomodoro }) {
         <header>
           <span className="month">{title}</span>
           <div className="nav">
-            <button aria-label="Mes anterior" onClick={() => shift(-1)}>‹</button>
-            <button aria-label="Mes siguiente" onClick={() => shift(1)}>›</button>
+            <button type="button" aria-label="Mes anterior" onClick={() => shift(-1)}>
+              ‹
+            </button>
+            <button type="button" aria-label="Mes siguiente" onClick={() => shift(1)}>
+              ›
+            </button>
           </div>
         </header>
         <div className="grid">
           {WEEKDAYS.map((d) => (
-            <span key={d} className="weekday">{d}</span>
+            <span key={d} className="weekday">
+              {d}
+            </span>
           ))}
           {days.map((d) => {
             const isToday = d.toDateString() === today.toDateString();
@@ -59,18 +65,31 @@ export function CalendarPanel({ pomodoro }: { pomodoro: Pomodoro }) {
         <PomodoroRing pomodoro={pomodoro} />
         <span className="phase">{pomodoro.phase === "focus" ? "Enfoque" : "Descanso"}</span>
         <div className="pomo-buttons">
-          <button className="ghost" aria-label="Reiniciar" onClick={pomodoro.reset}>
-            <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></svg>
+          <button type="button" className="ghost" aria-label="Reiniciar" onClick={pomodoro.reset}>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
+            </svg>
           </button>
-          <button className="primary" aria-label={pomodoro.running ? "Pausar" : "Iniciar"} onClick={pomodoro.toggle}>
+          <button
+            type="button"
+            className="primary"
+            aria-label={pomodoro.running ? "Pausar" : "Iniciar"}
+            onClick={pomodoro.toggle}
+          >
             {pomodoro.running ? (
-              <svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+              </svg>
             ) : (
-              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M7 4v16l13-8z" />
+              </svg>
             )}
           </button>
-          <button className="ghost" aria-label="Saltar fase" onClick={pomodoro.skip}>
-            <svg viewBox="0 0 24 24"><path d="M5 5v14l9-7zM15 5h3v14h-3z" /></svg>
+          <button type="button" className="ghost" aria-label="Saltar fase" onClick={pomodoro.skip}>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M5 5v14l9-7zM15 5h3v14h-3z" />
+            </svg>
           </button>
         </div>
       </section>
@@ -84,7 +103,7 @@ function PomodoroRing({ pomodoro }: { pomodoro: Pomodoro }) {
   const id = `pomo-${pomodoro.phase}`;
   return (
     <div className="pomo-ring">
-      <svg width="92" height="92" viewBox="0 0 92 92">
+      <svg aria-hidden="true" width="92" height="92" viewBox="0 0 92 92">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" className="g1" />

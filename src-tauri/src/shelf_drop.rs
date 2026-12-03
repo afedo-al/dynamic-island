@@ -9,18 +9,17 @@
 //! Eventos al Island: `shelf-drag` con "enter", "leave" o "drop".
 
 use std::cell::Cell;
-use std::ffi::c_void;
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
-use windows::core::{BOOL, Ref, Result};
+use windows::core::{Ref, Result, BOOL};
 use windows::Win32::Foundation::{HWND, LPARAM, POINTL};
 use windows::Win32::System::Com::{IDataObject, DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL};
 use windows::Win32::System::Ole::{
-    IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop, CF_HDROP,
-    DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE,
+    IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop, CF_HDROP, DROPEFFECT,
+    DROPEFFECT_COPY, DROPEFFECT_NONE,
 };
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
@@ -126,7 +125,7 @@ unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
 unsafe fn ensure(app: &AppHandle) {
     let Some(window) = app.get_webview_window("island") else { return };
     let Ok(raw) = window.hwnd() else { return };
-    let top = HWND(raw.0 as *mut c_void);
+    let top = HWND(raw.0);
     let mut windows = vec![top];
     let _ = EnumChildWindows(Some(top), Some(collect), LPARAM(&mut windows as *mut Vec<HWND> as isize));
 

@@ -7,7 +7,9 @@ import { useTauriEvent } from "../shared/useTauriEvent";
 export function useSystem(): SystemStats | null {
   const [stats, setStats] = useState<SystemStats | null>(null);
   useEffect(() => {
-    invoke<SystemStats | null>("system_stats").then((s) => s && setStats(s)).catch(() => {});
+    invoke<SystemStats | null>("system_stats")
+      .then((s) => s && setStats(s))
+      .catch(() => {});
   }, []);
   useTauriEvent<SystemStats>("system-stats", setStats);
   return stats;

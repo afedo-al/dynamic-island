@@ -123,14 +123,7 @@ button {
   inset: 0;
   border-radius: inherit;
   padding: 1.6px;
-  background: conic-gradient(
-    from var(--angle),
-    var(--accent),
-    var(--accent-2),
-    var(--ambient),
-    #22d3ee,
-    var(--accent)
-  );
+  background: conic-gradient(from var(--angle), var(--accent), var(--accent-2), var(--ambient), #22d3ee, var(--accent));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);

@@ -25,9 +25,9 @@ function start() {
     const nowActive = payload.some((v) => v > 0.01);
     if (nowActive !== active) {
       active = nowActive;
-      activeListeners.forEach((l) => l(active));
+      for (const l of activeListeners) l(active);
     }
-    listeners.forEach((l) => l(payload));
+    for (const l of listeners) l(payload);
   }).catch(() => {});
 }
 

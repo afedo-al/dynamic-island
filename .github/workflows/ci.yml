@@ -1,4 +1,4 @@
-# Comprueba que todo compila en cada cambio a master y en cada pull request.
+# Comprueba cada cambio a master y cada pull request: formato, lint, tipos y compilación.
 
 name: CI
 
@@ -7,27 +7,58 @@ on:
     branches: [master]
   pull_request:
 
+permissions:
+  contents: read
+
+# Un push nuevo cancela la comprobación anterior de la misma rama.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  frontend:
+    name: Interfaz (Biome + TypeScript + Vite)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
+      - run: npm ci
+
+      - name: Formato y lint
+        run: npx biome ci
+
+      - name: Tipos y build
+        run: npm run build
+
+  backend:
+    name: Backend (rustfmt + Clippy)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v7
+
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
 
-      - run: npm ci
+      # tauri::generate_context! necesita la carpeta de la interfaz, aunque esté vacía.
+      - name: Preparar dist
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force ../dist | Out-Null
 
-      - name: Interfaz (TypeScript + Vite)
-        run: npm run build
+      - name: Formato
+        run: cargo fmt --check
 
-      - name: Backend (Rust)
-        run: cargo check --manifest-path src-tauri/Cargo.toml --locked
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings

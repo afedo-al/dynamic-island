@@ -38,17 +38,11 @@ fn battery() -> Option<Battery> {
     if s.BatteryFlag & 128 != 0 || s.BatteryLifePercent > 100 {
         return None;
     }
-    Some(Battery {
-        percent: s.BatteryLifePercent,
-        charging: s.ACLineStatus == 1,
-    })
+    Some(Battery { percent: s.BatteryLifePercent, charging: s.ACLineStatus == 1 })
 }
 
 fn ram() -> u8 {
-    let mut m = MEMORYSTATUSEX {
-        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
-        ..Default::default()
-    };
+    let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     if unsafe { GlobalMemoryStatusEx(&mut m) }.is_err() {
         return 0;
     }
@@ -68,8 +62,7 @@ struct CpuSampler {
 
 impl CpuSampler {
     fn sample(&mut self) -> u8 {
-        let (mut idle, mut kernel, mut user) =
-            (FILETIME::default(), FILETIME::default(), FILETIME::default());
+        let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
         if unsafe { GetSystemTimes(Some(&mut idle as *mut _), Some(&mut kernel as *mut _), Some(&mut user as *mut _)) }
             .is_err()
         {
@@ -93,15 +86,11 @@ pub fn start(app: AppHandle) {
         cpu.sample();
         loop {
             thread::sleep(Duration::from_secs(2));
-            let stats = SystemStats {
-                battery: battery(),
-                cpu: cpu.sample(),
-                ram: ram(),
-                volume: audio::read(),
-            };
+            let stats = SystemStats { battery: battery(), cpu: cpu.sample(), ram: ram(), volume: audio::read() };
             if let Ok(mut current) = CURRENT.lock() {
                 if current.as_ref() != Some(&stats) {
-                    let _ = app.emit_filter("system-stats", &stats, |t| crate::is_dock(t) || crate::is_label(t, "island"));
+                    let _ =
+                        app.emit_filter("system-stats", &stats, |t| crate::is_dock(t) || crate::is_label(t, "island"));
                     *current = Some(stats);
                 }
             }

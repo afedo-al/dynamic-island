@@ -56,6 +56,7 @@ export function useLowBattery(system: SystemStats | null, threshold: number): Ac
   const lastWarned = useRef<number | null>(null);
   const battery = system?.battery;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `battery` es un objeto nuevo en cada lectura; importan sus valores.
   useEffect(() => {
     if (!battery || threshold <= 0) return;
     if (battery.charging || battery.percent > threshold) {

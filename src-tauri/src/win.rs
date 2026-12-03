@@ -8,36 +8,34 @@ use std::sync::{Mutex, OnceLock};
 use base64::Engine;
 use serde::Serialize;
 use windows::core::{BOOL, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{ERROR_SUCCESS, SIZE};
-use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
-use windows::Win32::System::Com::IBindCtx;
-use windows::Win32::UI::Shell::{
-    IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
-};
-use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
-use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
-use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{ERROR_SUCCESS, SIZE};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
 use windows::Win32::Graphics::Gdi::{
-    DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
-    BI_RGB, DIB_RGB_COLORS, HBITMAP,
+    DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+    DIB_RGB_COLORS, HBITMAP,
 };
 use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
-use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
-    VIRTUAL_KEY, VK_LWIN,
-};
+use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_LWIN,
+};
+use windows::Win32::UI::Shell::{
+    IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+};
+use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassLongPtrW, GetIconInfo, GetWindow, GetWindowLongPtrW,
-    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
-    IsWindowVisible, PostMessageW, SendMessageTimeoutW, SetForegroundWindow, ShowWindow,
-    GCLP_HICON, GCLP_HICONSM, GWL_EXSTYLE, GW_OWNER, HICON, ICONINFO, ICON_BIG, ICON_SMALL,
-    ICON_SMALL2, SMTO_ABORTIFHUNG, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, WM_GETICON,
-    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    EnumWindows, GetClassLongPtrW, GetIconInfo, GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowTextW,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, PostMessageW, SendMessageTimeoutW,
+    SetForegroundWindow, ShowWindow, GCLP_HICON, GCLP_HICONSM, GWL_EXSTYLE, GW_OWNER, HICON, ICONINFO, ICON_BIG,
+    ICON_SMALL, ICON_SMALL2, SMTO_ABORTIFHUNG, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, WM_GETICON, WS_EX_APPWINDOW,
+    WS_EX_TOOLWINDOW,
 };
 
 #[derive(Serialize, Clone, PartialEq)]
@@ -78,10 +76,7 @@ pub fn enumerate() -> Vec<WindowInfo> {
     }
     let own_pid = std::process::id();
     let fg = LAST_FOREGROUND.load(Ordering::Relaxed);
-    hwnds
-        .into_iter()
-        .filter_map(|h| unsafe { describe(h, own_pid, fg) })
-        .collect()
+    hwnds.into_iter().filter_map(|h| unsafe { describe(h, own_pid, fg) }).collect()
 }
 
 unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -127,10 +122,7 @@ unsafe fn describe(h: HWND, own_pid: u32, fg: isize) -> Option<WindowInfo> {
         return None;
     }
     let exe = exe_path(pid);
-    let app_name = std::path::Path::new(&exe)
-        .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let app_name = std::path::Path::new(&exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     Some(WindowInfo {
         hwnd: h.0 as isize as i64,
         title: window_title(h),
@@ -169,13 +161,7 @@ unsafe fn exe_path(pid: u32) -> String {
     };
     let mut buf = [0u16; 1024];
     let mut size = buf.len() as u32;
-    let ok = QueryFullProcessImageNameW(
-        process,
-        PROCESS_NAME_WIN32,
-        PWSTR(buf.as_mut_ptr()),
-        &mut size,
-    )
-    .is_ok();
+    let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut size).is_ok();
     let _ = CloseHandle(process);
     if ok {
         String::from_utf16_lossy(&buf[..size as usize])
@@ -246,15 +232,7 @@ pub fn file_icon(path: &str) -> Option<String> {
 unsafe fn window_icon(h: HWND) -> Option<HICON> {
     for kind in [ICON_BIG, ICON_SMALL2, ICON_SMALL] {
         let mut res: usize = 0;
-        SendMessageTimeoutW(
-            h,
-            WM_GETICON,
-            WPARAM(kind as usize),
-            LPARAM(0),
-            SMTO_ABORTIFHUNG,
-            50,
-            Some(&mut res),
-        );
+        SendMessageTimeoutW(h, WM_GETICON, WPARAM(kind as usize), LPARAM(0), SMTO_ABORTIFHUNG, 50, Some(&mut res));
         if res != 0 {
             return Some(HICON(res as *mut c_void));
         }
@@ -271,11 +249,7 @@ unsafe fn window_icon(h: HWND) -> Option<HICON> {
 pub(crate) unsafe fn hicon_to_data_url(icon: HICON) -> Option<String> {
     let mut info = ICONINFO::default();
     GetIconInfo(icon, &mut info).ok()?;
-    let result = if info.hbmColor.is_invalid() {
-        None
-    } else {
-        bitmap_to_png(info.hbmColor)
-    };
+    let result = if info.hbmColor.is_invalid() { None } else { bitmap_to_png(info.hbmColor) };
     // GetIconInfo crea copias de los bitmaps: hay que liberarlas.
     if !info.hbmColor.is_invalid() {
         let _ = DeleteObject(info.hbmColor.into());
@@ -307,11 +281,8 @@ unsafe fn packaged_icon(aumid: &str) -> Option<String> {
         return hit.clone();
     }
     let path: Vec<u16> = format!("shell:AppsFolder\\{aumid}").encode_utf16().chain(Some(0)).collect();
-    let factory: IShellItemImageFactory =
-        SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None::<&IBindCtx>).ok()?;
-    let bmp = factory
-        .GetImage(SIZE { cx: 64, cy: 64 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
-        .ok()?;
+    let factory: IShellItemImageFactory = SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None::<&IBindCtx>).ok()?;
+    let bmp = factory.GetImage(SIZE { cx: 64, cy: 64 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK).ok()?;
     let url = bitmap_to_png_with(bmp, true);
     let _ = DeleteObject(bmp.into());
     if url.is_some() {
@@ -328,11 +299,8 @@ unsafe fn bitmap_to_png(bmp: HBITMAP) -> Option<String> {
 /// PNG los espera sin multiplicar (si no, los bordes salen oscuros).
 unsafe fn bitmap_to_png_with(bmp: HBITMAP, premultiplied: bool) -> Option<String> {
     let mut meta = BITMAP::default();
-    let got = GetObjectW(
-        bmp.into(),
-        std::mem::size_of::<BITMAP>() as i32,
-        Some(&mut meta as *mut BITMAP as *mut c_void),
-    );
+    let got =
+        GetObjectW(bmp.into(), std::mem::size_of::<BITMAP>() as i32, Some(&mut meta as *mut BITMAP as *mut c_void));
     let (w, h) = (meta.bmWidth, meta.bmHeight);
     if got == 0 || w <= 0 || h <= 0 || w > 256 || h > 256 {
         return None;
@@ -347,22 +315,14 @@ unsafe fn bitmap_to_png_with(bmp: HBITMAP, premultiplied: bool) -> Option<String
 
     let mut px = vec![0u8; (w * h * 4) as usize];
     let hdc = GetDC(None);
-    let lines = GetDIBits(
-        hdc,
-        bmp,
-        0,
-        h as u32,
-        Some(px.as_mut_ptr() as *mut c_void),
-        &mut bi,
-        DIB_RGB_COLORS,
-    );
+    let lines = GetDIBits(hdc, bmp, 0, h as u32, Some(px.as_mut_ptr() as *mut c_void), &mut bi, DIB_RGB_COLORS);
     ReleaseDC(None, hdc);
     if lines == 0 {
         return None;
     }
     // BGRA -> RGBA. Los iconos viejos no traen alfa: se vuelven opacos.
-    let has_alpha = px.chunks_exact(4).any(|p| p[3] != 0);
-    for p in px.chunks_exact_mut(4) {
+    let has_alpha = px.as_chunks::<4>().0.iter().any(|p| p[3] != 0);
+    for p in px.as_chunks_mut::<4>().0 {
         p.swap(0, 2);
         if !has_alpha {
             p[3] = 255;
@@ -385,10 +345,7 @@ fn encode_png(rgba: &[u8], w: u32, h: u32) -> Option<String> {
         let mut writer = enc.write_header().ok()?;
         writer.write_image_data(rgba).ok()?;
     }
-    Some(format!(
-        "data:image/png;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(out)
-    ))
+    Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(out)))
 }
 
 // ---- Comandos que llama el frontend ----
@@ -421,9 +378,7 @@ pub async fn activate_window(hwnd: i64) {
 fn key(vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 },
-        },
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
     }
 }
 
@@ -464,7 +419,7 @@ pub async fn open_shell_flyout(kind: String) -> Result<(), String> {
 #[tauri::command]
 pub fn dock_monitor(window: tauri::WebviewWindow) -> Result<i64, String> {
     let h = window.hwnd().map_err(|e| e.to_string())?;
-    Ok(monitor_of(HWND(h.0 as *mut c_void)))
+    Ok(monitor_of(HWND(h.0)))
 }
 
 #[tauri::command]

@@ -26,8 +26,10 @@ const APPBAR_CALLBACK: u32 = WM_APP + 1;
 
 /// AppBars registrados: etiqueta de la ventana → HWND.
 static APPBARS: Mutex<Option<HashMap<String, isize>>> = Mutex::new(None);
-/// Docks fijos: etiqueta → (HWND, rect del monitor, alto en px físicos).
-static FIXED: Mutex<Option<HashMap<String, (isize, RECT, i32)>>> = Mutex::new(None);
+/// Dock fijo: (HWND, rect del monitor, alto en px físicos).
+type FixedDock = (isize, RECT, i32);
+/// Docks fijos por etiqueta de ventana.
+static FIXED: Mutex<Option<HashMap<String, FixedDock>>> = Mutex::new(None);
 /// Docks en auto-ocultar: etiqueta → (rect del dock, rect del monitor), px físicos.
 static FLOATING: Mutex<Option<HashMap<String, (RECT, RECT)>>> = Mutex::new(None);
 static WATCHER_STARTED: AtomicBool = AtomicBool::new(false);
@@ -45,18 +47,13 @@ fn appbar_data(hwnd: HWND) -> APPBARDATA {
 }
 
 fn hwnd_of(window: &WebviewWindow) -> tauri::Result<HWND> {
-    Ok(HWND(window.hwnd()?.0 as *mut c_void))
+    Ok(HWND(window.hwnd()?.0))
 }
 
 fn screen_rect(monitor: &Monitor) -> RECT {
     let pos = monitor.position();
     let size = monitor.size();
-    RECT {
-        left: pos.x,
-        top: pos.y,
-        right: pos.x + size.width as i32,
-        bottom: pos.y + size.height as i32,
-    }
+    RECT { left: pos.x, top: pos.y, right: pos.x + size.width as i32, bottom: pos.y + size.height as i32 }
 }
 
 fn place(hwnd: HWND, rc: &RECT) {
@@ -74,7 +71,12 @@ fn place(hwnd: HWND, rc: &RECT) {
 }
 
 /// Modo fijo: AppBar en el borde inferior de `monitor`.
-pub fn init_fixed(app: &AppHandle, window: &WebviewWindow, monitor: &Monitor, logical_height: f64) -> tauri::Result<()> {
+pub fn init_fixed(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    monitor: &Monitor,
+    logical_height: f64,
+) -> tauri::Result<()> {
     let label = window.label().to_string();
     remove_one(&label);
     forget_floating(&label);
@@ -148,10 +150,7 @@ fn start_guard() {
                 let want = expected_rect(hwnd, &screen, height);
                 let mut now = RECT::default();
                 let _ = GetWindowRect(hwnd, &mut now);
-                let mut info = MONITORINFO {
-                    cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
+                let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
                 let _ = GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut info);
                 let misplaced = now != want;
                 // El área de trabajo debe terminar donde empieza el dock.
@@ -166,7 +165,12 @@ fn start_guard() {
 }
 
 /// Modo auto-ocultar: sin AppBar, pegado al borde inferior de `monitor`.
-pub fn init_floating(app: &AppHandle, window: &WebviewWindow, monitor: &Monitor, logical_height: f64) -> tauri::Result<()> {
+pub fn init_floating(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    monitor: &Monitor,
+    logical_height: f64,
+) -> tauri::Result<()> {
     let label = window.label().to_string();
     remove_one(&label);
     let hwnd = hwnd_of(window)?;
@@ -204,9 +208,8 @@ pub fn is_floating(label: &str) -> bool {
 
 /// ¿La ventana activa se solapa con el rectángulo del dock?
 fn covered(dock: &RECT) -> bool {
-    crate::foreground::foreground_rect().is_some_and(|w| {
-        w.left < dock.right && w.right > dock.left && w.top < dock.bottom && w.bottom > dock.top
-    })
+    crate::foreground::foreground_rect()
+        .is_some_and(|w| w.left < dock.right && w.right > dock.left && w.top < dock.bottom && w.bottom > dock.top)
 }
 
 fn start_watcher(app: AppHandle) {
@@ -322,12 +325,8 @@ pub fn remove() {
     if let Ok(mut fixed) = FIXED.lock() {
         fixed.take();
     }
-    let all: Vec<isize> = APPBARS
-        .lock()
-        .ok()
-        .and_then(|mut b| b.take())
-        .map(|m| m.into_values().collect())
-        .unwrap_or_default();
+    let all: Vec<isize> =
+        APPBARS.lock().ok().and_then(|mut b| b.take()).map(|m| m.into_values().collect()).unwrap_or_default();
     for raw in all {
         remove_raw(raw);
     }

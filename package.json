@@ -2,11 +2,29 @@
   "name": "mareola",
   "private": true,
   "version": "1.0.1",
+  "description": "Un Island dinámico y un dock que reemplaza la barra de tareas de Windows.",
   "license": "MIT",
+  "author": "afedo-al",
+  "homepage": "https://github.com/afedo-al/mareola#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/afedo-al/mareola.git"
+  },
+  "bugs": {
+    "url": "https://github.com/afedo-al/mareola/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "typecheck": "tsc",
+    "lint": "biome lint",
+    "format": "biome check --write",
+    "check": "biome ci && tsc",
+    "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -16,6 +34,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

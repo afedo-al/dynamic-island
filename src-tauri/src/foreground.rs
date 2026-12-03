@@ -15,8 +15,8 @@ use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
-    IsIconic, GWL_STYLE, WS_CAPTION,
+    GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+    GWL_STYLE, WS_CAPTION,
 };
 
 use crate::settings;
@@ -90,18 +90,18 @@ pub fn start(app: AppHandle) {
             // el dock no reserva espacio, pero conserva su barra de título: eso
             // no es pantalla completa.
             let has_caption = unsafe { GetWindowLongPtrW(fg, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0;
-            let fullscreen = !has_caption && rect.is_some_and(|r| {
-                let mut info = MONITORINFO {
-                    cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-                    ..Default::default()
-                };
-                let mon = unsafe { MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) };
-                unsafe { GetMonitorInfoW(mon, &mut info) }.as_bool()
-                    && r.left <= info.rcMonitor.left
-                    && r.top <= info.rcMonitor.top
-                    && r.right >= info.rcMonitor.right
-                    && r.bottom >= info.rcMonitor.bottom
-            }) && settings::get().hide_in_fullscreen;
+            let fullscreen = !has_caption
+                && rect.is_some_and(|r| {
+                    let mut info =
+                        MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+                    let mon = unsafe { MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST) };
+                    unsafe { GetMonitorInfoW(mon, &mut info) }.as_bool()
+                        && r.left <= info.rcMonitor.left
+                        && r.top <= info.rcMonitor.top
+                        && r.right >= info.rcMonitor.right
+                        && r.bottom >= info.rcMonitor.bottom
+                })
+                && settings::get().hide_in_fullscreen;
 
             FULLSCREEN.store(fullscreen, Ordering::SeqCst);
             if fullscreen != last_fullscreen {
@@ -114,7 +114,7 @@ pub fn start(app: AppHandle) {
                         continue;
                     }
                     let Ok(h) = window.hwnd() else { continue };
-                    let dock_mon = unsafe { MonitorFromWindow(HWND(h.0 as *mut c_void), MONITOR_DEFAULTTONEAREST) };
+                    let dock_mon = unsafe { MonitorFromWindow(HWND(h.0), MONITOR_DEFAULTTONEAREST) };
                     let hide = fullscreen && dock_mon == fg_mon;
                     let _ = window.set_ignore_cursor_events(hide);
                     let _ = app.emit_to(label.as_str(), "dock-visibility", !hide);

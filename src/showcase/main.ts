@@ -131,8 +131,18 @@ const stats: SystemStats = {
 };
 
 const apps: { name: string; exe: string; icon: string; title: string }[] = [
-  { name: "Navegador", exe: "C:\\Apps\\navegador.exe", icon: icon("#4f8cff", "#2ad1c9", GLYPHS.browser), title: "Inicio" },
-  { name: "Música", exe: "C:\\Apps\\musica.exe", icon: icon("#ff5f8f", "#8a5cff", GLYPHS.music), title: "Mareas de neón" },
+  {
+    name: "Navegador",
+    exe: "C:\\Apps\\navegador.exe",
+    icon: icon("#4f8cff", "#2ad1c9", GLYPHS.browser),
+    title: "Inicio",
+  },
+  {
+    name: "Música",
+    exe: "C:\\Apps\\musica.exe",
+    icon: icon("#ff5f8f", "#8a5cff", GLYPHS.music),
+    title: "Mareas de neón",
+  },
   { name: "Editor", exe: "C:\\Apps\\editor.exe", icon: icon("#3a7bfd", "#6d4aff", GLYPHS.code), title: "Island.tsx" },
   { name: "Chat", exe: "C:\\Apps\\chat.exe", icon: icon("#22c55e", "#0ea5a4", GLYPHS.chat), title: "Equipo" },
   { name: "Correo", exe: "C:\\Apps\\correo.exe", icon: icon("#f59e0b", "#ef4444", GLYPHS.mail), title: "Bandeja" },
@@ -172,7 +182,7 @@ localStorage.setItem(
     { id: "t3", text: "Preparar la demo", date: day, time: later(180), done: false },
   ]),
 );
-localStorage.setItem("mareola.lyricsOpen", open === "now" ? "1" : "0");
+localStorage.setItem("mareola.lyricsOpen", open === "now" || params.has("lyrics") ? "1" : "0");
 
 // ── Backend simulado ─────────────────────────────────────────────────────────
 
@@ -180,10 +190,14 @@ const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
-  if (url.startsWith("https://lrclib.net/api/get")) return json({ syncedLyrics: LRC, plainLyrics: null, instrumental: false });
+  if (url.startsWith("https://lrclib.net/api/get"))
+    return json({ syncedLyrics: LRC, plainLyrics: null, instrumental: false });
   if (url.startsWith("https://lrclib.net/")) return json([]);
   if (url.startsWith("https://api.open-meteo.com/"))
-    return json({ current: { temperature_2m: 24, weather_code: 1, is_day: 1 }, daily: { temperature_2m_max: [27], temperature_2m_min: [17] } });
+    return json({
+      current: { temperature_2m: 24, weather_code: 1, is_day: 1 },
+      daily: { temperature_2m_max: [27], temperature_2m_min: [17] },
+    });
   return realFetch(input, init);
 };
 
@@ -227,12 +241,18 @@ if (view === "dock") {
   await import("../island/main");
 }
 
+// Para grabaciones: un script puede lanzar eventos del "backend" (p. ej. abrir el Island).
+(window as unknown as { showcase: unknown }).showcase = { emit };
+
 // Eventos de "tiempo real": visualizador y, si se pide, el Island abierto.
 await new Promise((r) => setTimeout(r, 400));
 let phase = 0;
 setInterval(() => {
   phase += 0.35;
-  const levels = Array.from({ length: 6 }, (_, i) => 0.35 + 0.6 * Math.abs(Math.sin(phase + i * 1.3)) * (0.6 + 0.4 * Math.sin(phase * 0.7 + i)));
+  const levels = Array.from(
+    { length: 6 },
+    (_, i) => 0.35 + 0.6 * Math.abs(Math.sin(phase + i * 1.3)) * (0.6 + 0.4 * Math.sin(phase * 0.7 + i)),
+  );
   emit("audio-levels", levels);
 }, 60);
 if (open) {

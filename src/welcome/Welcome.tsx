@@ -26,6 +26,7 @@ export function Welcome() {
   });
 
   // Si ya hay ajustes guardados (al reabrir la bienvenida), partir de ellos.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al cargar los ajustes, no en cada cambio.
   useEffect(() => {
     if (settings.onboarded) {
       setChoices({
@@ -36,8 +37,6 @@ export function Welcome() {
         autostart: settings.autostart,
       });
     }
-    // Solo al cargar los ajustes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.onboarded]);
 
   const set = (patch: Partial<Choices>) => setChoices((c) => ({ ...c, ...patch }));
@@ -80,16 +79,22 @@ export function Welcome() {
       </main>
 
       <footer>
-        <div className="dots" aria-label={`Paso ${step + 1} de ${STEPS}`}>
+        <div className="dots" role="group" aria-label={`Paso ${step + 1} de ${STEPS}`}>
           {Array.from({ length: STEPS }, (_, i) => (
-            <button key={i} className={i === step ? "on" : ""} onClick={() => go(i)} aria-label={`Ir al paso ${i + 1}`}>
+            <button
+              type="button"
+              key={i}
+              className={i === step ? "on" : ""}
+              onClick={() => go(i)}
+              aria-label={`Ir al paso ${i + 1}`}
+            >
               {i === step && <motion.span layoutId="dot" className="dot-on" transition={spring} />}
             </button>
           ))}
         </div>
         <div className="nav">
           {step > 0 && (
-            <button className="ghost" onClick={() => go(step - 1)}>
+            <button type="button" className="ghost" onClick={() => go(step - 1)}>
               Atrás
             </button>
           )}
@@ -168,7 +173,11 @@ function TaskbarStep({ c, set }: StepProps) {
         </div>
         <Segmented
           value={c.dockMode}
-          options={[["fixed", "Fijo"], ["smart", "Inteligente"], ["autohide", "Auto-ocultar"]]}
+          options={[
+            ["fixed", "Fijo"],
+            ["smart", "Inteligente"],
+            ["autohide", "Auto-ocultar"],
+          ]}
           onChange={(dockMode) => set({ dockMode })}
         />
       </div>
@@ -197,7 +206,11 @@ function KeysStep({ c, set }: StepProps) {
               : "Solo funciona si el dock reemplaza a la barra (paso anterior)."}
           </span>
         </div>
-        <Toggle on={c.winHotkeys && c.hideTaskbar} disabled={!c.hideTaskbar} onChange={(winHotkeys) => set({ winHotkeys })} />
+        <Toggle
+          on={c.winHotkeys && c.hideTaskbar}
+          disabled={!c.hideTaskbar}
+          onChange={(winHotkeys) => set({ winHotkeys })}
+        />
       </div>
       <p className="note">Ninguna tecla se guarda ni se envía a ningún sitio: solo se reconocen estas combinaciones.</p>
     </>
@@ -227,13 +240,34 @@ function StartupStep({ c, set }: StepProps) {
 
 // ---- Controles ----
 
-function Choice({ on, onClick, title, text, art }: { on: boolean; onClick: () => void; title: string; text: string; art: ReactNode }) {
+function Choice({
+  on,
+  onClick,
+  title,
+  text,
+  art,
+}: {
+  on: boolean;
+  onClick: () => void;
+  title: string;
+  text: string;
+  art: ReactNode;
+}) {
   return (
-    <motion.button className={`choice ${on ? "on" : ""}`} onClick={onClick} whileTap={{ scale: 0.98 }} aria-pressed={on}>
+    <motion.button
+      className={`choice ${on ? "on" : ""}`}
+      onClick={onClick}
+      whileTap={{ scale: 0.98 }}
+      aria-pressed={on}
+    >
       {art}
       <strong>{title}</strong>
       <span>{text}</span>
-      {on && <motion.i layoutId="choice-check" className="check" transition={spring}>✓</motion.i>}
+      {on && (
+        <motion.i layoutId="choice-check" className="check" transition={spring}>
+          ✓
+        </motion.i>
+      )}
     </motion.button>
   );
 }
@@ -241,6 +275,7 @@ function Choice({ on, onClick, title, text, art }: { on: boolean; onClick: () =>
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <button
+      type="button"
       className={`toggle ${on ? "on" : ""}`}
       role="switch"
       aria-checked={on}
@@ -252,11 +287,26 @@ function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
   );
 }
 
-function Segmented<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
   return (
     <div className="segmented" role="radiogroup">
       {options.map(([v, label]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? "on" : ""} onClick={() => onChange(v)}>
+        <button
+          type="button"
+          key={v}
+          role="radio"
+          aria-checked={value === v}
+          className={value === v ? "on" : ""}
+          onClick={() => onChange(v)}
+        >
           {value === v && <motion.span layoutId="seg" className="seg-on" transition={spring} />}
           <span>{label}</span>
         </button>

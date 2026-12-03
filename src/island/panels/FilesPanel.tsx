@@ -34,6 +34,7 @@ export function FilesPanel({ items, dragging }: { items: ShelfItem[]; dragging: 
               transition={spring}
             >
               <button
+                type="button"
                 className="file"
                 title={`${f.path}\nClic: abrir · Arrastrar: llevar a otra app · Clic derecho: mostrar en carpeta`}
                 onPointerDown={(e) => {
@@ -61,6 +62,7 @@ export function FilesPanel({ items, dragging }: { items: ShelfItem[]; dragging: 
                 <span className="file-name">{f.name}</span>
               </button>
               <button
+                type="button"
                 className="file-remove"
                 aria-label={`Quitar ${f.name}`}
                 onClick={() => invoke("remove_from_shelf", { path: f.path }).catch(() => {})}
@@ -71,7 +73,7 @@ export function FilesPanel({ items, dragging }: { items: ShelfItem[]; dragging: 
           ))}
         </AnimatePresence>
       </ul>
-      <button className="files-clear" onClick={() => invoke("clear_shelf").catch(() => {})}>
+      <button type="button" className="files-clear" onClick={() => invoke("clear_shelf").catch(() => {})}>
         Vaciar
       </button>
     </div>

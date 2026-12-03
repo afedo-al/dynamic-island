@@ -52,20 +52,32 @@ export function SkyScene({ now, weather }: { now: Date; weather: Weather | null 
   }, []);
   const drops = useMemo(() => {
     const r = seeded(80, 3);
-    return Array.from({ length: 26 }, (_, i) => ({ left: r[i * 3] * 100, delay: r[i * 3 + 1] * 1.2, dur: 0.6 + r[i * 3 + 2] * 0.5 }));
+    return Array.from({ length: 26 }, (_, i) => ({
+      left: r[i * 3] * 100,
+      delay: r[i * 3 + 1] * 1.2,
+      dur: 0.6 + r[i * 3 + 2] * 0.5,
+    }));
   }, []);
 
   return (
     <div className={`sky sky-${sky} wx-${layer}`} aria-hidden="true">
       {/* Astro: sol de día, luna de noche (solo si se ve algo de cielo). */}
-      {(layer === "clear" || layer === "clouds") && (isNight ? <span className="sky-moon" /> : <span className="sky-sun" />)}
+      {(layer === "clear" || layer === "clouds") &&
+        (isNight ? <span className="sky-moon" /> : <span className="sky-sun" />)}
 
-      {isNight && (layer === "clear" || layer === "clouds") &&
+      {isNight &&
+        (layer === "clear" || layer === "clouds") &&
         stars.map((s, i) => (
           <i
             key={i}
             className="star"
-            style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDelay: `${s.delay}s` }}
+            style={{
+              left: `${s.left}%`,
+              top: `${s.top}%`,
+              width: s.size,
+              height: s.size,
+              animationDelay: `${s.delay}s`,
+            }}
           />
         ))}
 
@@ -86,12 +98,20 @@ export function SkyScene({ now, weather }: { now: Date; weather: Weather | null 
 
       {(layer === "rain" || layer === "storm") &&
         drops.map((d, i) => (
-          <i key={i} className="drop" style={{ left: `${d.left}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }} />
+          <i
+            key={i}
+            className="drop"
+            style={{ left: `${d.left}%`, animationDelay: `${d.delay}s`, animationDuration: `${d.dur}s` }}
+          />
         ))}
 
       {layer === "snow" &&
         drops.map((d, i) => (
-          <i key={i} className="flake" style={{ left: `${d.left}%`, animationDelay: `${d.delay * 3}s`, animationDuration: `${3 + d.dur * 4}s` }} />
+          <i
+            key={i}
+            className="flake"
+            style={{ left: `${d.left}%`, animationDelay: `${d.delay * 3}s`, animationDuration: `${3 + d.dur * 4}s` }}
+          />
         ))}
 
       {layer === "storm" && <span className="flash" />}

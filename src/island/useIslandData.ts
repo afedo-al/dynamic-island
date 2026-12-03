@@ -99,7 +99,9 @@ export function useShelf() {
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
-    invoke<ShelfItem[]>("get_shelf").then(setItems).catch(() => {});
+    invoke<ShelfItem[]>("get_shelf")
+      .then(setItems)
+      .catch(() => {});
   }, []);
   useTauriEvent<ShelfItem[]>("shelf-changed", setItems);
 

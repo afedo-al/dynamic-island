@@ -1,0 +1,23 @@
+name: Propuesta
+description: Una idea para mejorar Mareola.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué necesitas
+      description: El problema o la situación, más que la solución concreta.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo lo imaginas
+      description: Cómo se vería en el Island o en el dock.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas
+      description: Otras formas de resolverlo que hayas pensado.

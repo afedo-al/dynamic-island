@@ -7,7 +7,7 @@ const roll = { type: "spring", stiffness: 520, damping: 32 } as const;
 /** Texto cuyos caracteres ruedan hacia arriba al cambiar (reloj tipo odómetro). */
 export function RollingText({ text, className = "" }: { text: string; className?: string }) {
   return (
-    <span className={`roll ${className}`} aria-label={text}>
+    <span className={`roll ${className}`} role="img" aria-label={text}>
       {text.split("").map((ch, i) => (
         <span key={i} className="roll-char" aria-hidden="true">
           <AnimatePresence mode="popLayout" initial={false}>

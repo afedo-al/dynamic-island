@@ -62,10 +62,9 @@ pub fn start_watcher(app: AppHandle) {
             let Some(e) = &ep else { continue };
             let read = unsafe {
                 match (e.GetMasterVolumeLevelScalar(), e.GetMute()) {
-                    (Ok(level), Ok(muted)) => Some(Volume {
-                        level: (level * 100.0).round() / 100.0,
-                        muted: muted.as_bool(),
-                    }),
+                    (Ok(level), Ok(muted)) => {
+                        Some(Volume { level: (level * 100.0).round() / 100.0, muted: muted.as_bool() })
+                    }
                     _ => None,
                 }
             };

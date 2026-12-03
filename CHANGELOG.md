@@ -2,6 +2,18 @@
 
 Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Accesibilidad
+- Los controles de volumen y brillo de la pestaña Control se pueden usar con el teclado (flechas, Re Pág/Av Pág, Inicio y Fin).
+- Los botones declaran su tipo y los iconos decorativos se ocultan a los lectores de pantalla.
+
+### Proyecto
+- Formato y lint en la CI: Biome para la interfaz, `rustfmt` y Clippy sin avisos para el backend.
+- La publicación comprueba que la etiqueta coincide con la versión del código y con el CHANGELOG.
+- Guías de contribución, seguridad y publicación, plantillas de issues y PRs, y Dependabot.
+- README con GIF, capturas y un escaparate con datos de ejemplo para generarlas.
+
 ## [1.0.1] - 2026-12-02
 
 ### Rendimiento
@@ -43,3 +55,7 @@ Primera versión pública.
 - La barra de Windows se restaura al salir, al apagar o cerrar sesión, si la app falla y al volver a abrirla tras un cierre inesperado.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
+
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/afedo-al/mareola/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/afedo-al/mareola/releases/tag/v1.0.0

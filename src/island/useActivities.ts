@@ -41,16 +41,15 @@ export function useActivities(): Activity[] {
 
   useEffect(() => {
     const all = timers.current;
-    return () => all.forEach((t) => window.clearTimeout(t));
+    return () => {
+      for (const t of all.values()) window.clearTimeout(t);
+    };
   }, []);
 
   return useMemo(
     () =>
       [...entries.values()]
-        .sort(
-          (a, b) =>
-            (b.activity.priority ?? 0) - (a.activity.priority ?? 0) || b.updatedAt - a.updatedAt,
-        )
+        .sort((a, b) => (b.activity.priority ?? 0) - (a.activity.priority ?? 0) || b.updatedAt - a.updatedAt)
         .map((e) => e.activity),
     [entries],
   );

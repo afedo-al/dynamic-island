@@ -142,10 +142,14 @@ impl Settings {
         if !["c", "f"].contains(&self.temp_unit.as_str()) {
             self.temp_unit = d.temp_unit;
         }
-        if !["classic", "glass", "neon", "aurora", "holo", "outline", "gradient", "sunset", "pearl", "terminal"].contains(&self.island_style.as_str()) {
+        if !["classic", "glass", "neon", "aurora", "holo", "outline", "gradient", "sunset", "pearl", "terminal"]
+            .contains(&self.island_style.as_str())
+        {
             self.island_style = d.island_style;
         }
-        if !["glass", "solid", "minimal", "neon", "holo", "aurora", "ambient", "frost"].contains(&self.dock_style.as_str()) {
+        if !["glass", "solid", "minimal", "neon", "holo", "aurora", "ambient", "frost"]
+            .contains(&self.dock_style.as_str())
+        {
             self.dock_style = d.dock_style.clone();
         }
         if !["floating", "full", "split"].contains(&self.dock_layout.as_str()) {
@@ -229,9 +233,7 @@ pub fn update_settings(app: AppHandle, patch: Value) -> Result<Settings, String>
             current.insert(key, value);
         }
     }
-    let new = serde_json::from_value::<Settings>(merged)
-        .map_err(|e| e.to_string())?
-        .sanitize();
+    let new = serde_json::from_value::<Settings>(merged).map_err(|e| e.to_string())?.sanitize();
     save(&new)?;
     if let Ok(mut s) = SETTINGS.write() {
         *s = Some(new.clone());

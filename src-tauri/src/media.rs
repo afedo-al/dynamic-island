@@ -184,10 +184,7 @@ fn read_thumbnail(reference: &IRandomAccessStreamReference) -> Option<String> {
         .ok()
         .filter(|m| m.starts_with("image/"))
         .unwrap_or_else(|| "image/png".into());
-    Some(format!(
-        "data:{mime};base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    ))
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
 fn send(cmd: Command) {
@@ -197,10 +194,7 @@ fn send(cmd: Command) {
 }
 
 pub fn is_playing() -> bool {
-    CURRENT
-        .lock()
-        .ok()
-        .is_some_and(|c| c.as_ref().is_some_and(|m| m.playing))
+    CURRENT.lock().ok().is_some_and(|c| c.as_ref().is_some_and(|m| m.playing))
 }
 
 // ---- Comandos del frontend ----

@@ -7,9 +7,9 @@ use serde::Serialize;
 use windows::core::{w, GUID, PCWSTR};
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{
-    SHGetKnownFolderPath, SHGetStockIconInfo, SHQueryRecycleBinW, ShellExecuteW, FOLDERID_Documents,
-    FOLDERID_Downloads, KF_FLAG_DEFAULT, SHGSI_ICON, SHGSI_LARGEICON, SHQUERYRBINFO, SHSTOCKICONINFO,
-    SIID_RECYCLER, SIID_RECYCLERFULL,
+    FOLDERID_Documents, FOLDERID_Downloads, SHGetKnownFolderPath, SHGetStockIconInfo, SHQueryRecycleBinW,
+    ShellExecuteW, KF_FLAG_DEFAULT, SHGSI_ICON, SHGSI_LARGEICON, SHQUERYRBINFO, SHSTOCKICONINFO, SIID_RECYCLER,
+    SIID_RECYCLERFULL,
 };
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, SW_SHOWNORMAL};
 
@@ -34,18 +34,12 @@ fn known_folder(id: &GUID) -> Option<String> {
 }
 
 fn recycle_bin_full() -> bool {
-    let mut info = SHQUERYRBINFO {
-        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
-        ..Default::default()
-    };
+    let mut info = SHQUERYRBINFO { cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
     unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.is_ok() && info.i64NumItems > 0
 }
 
 fn recycle_icon(full: bool) -> Option<String> {
-    let mut info = SHSTOCKICONINFO {
-        cbSize: std::mem::size_of::<SHSTOCKICONINFO>() as u32,
-        ..Default::default()
-    };
+    let mut info = SHSTOCKICONINFO { cbSize: std::mem::size_of::<SHSTOCKICONINFO>() as u32, ..Default::default() };
     unsafe {
         SHGetStockIconInfo(
             if full { SIID_RECYCLERFULL } else { SIID_RECYCLER },
