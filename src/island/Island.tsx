@@ -8,12 +8,12 @@ import { useTauriEvent } from "../shared/useTauriEvent";
 import { useAmbientColor } from "../shared/useAmbientColor";
 import { useSettings } from "../shared/useSettings";
 import { useActivities } from "./useActivities";
-import { MediaCard, MediaCompact, useMedia } from "./Media";
+import { MediaCard, MediaCompact, MediaLive, MediaPlayer, useMedia } from "./Media";
 import { formatClock, usePomodoro, type Pomodoro } from "./usePomodoro";
 import { useSystem } from "./useSystem";
 import { useShelf, useHud, useWeather, weatherInfo, type Hud } from "./useIslandData";
 import { CalendarPanel } from "./panels/CalendarPanel";
-import { BatteryIcon, ControlPanel } from "./panels/ControlPanel";
+import { ControlPanel } from "./panels/ControlPanel";
 import { FilesPanel } from "./panels/FilesPanel";
 import { TodayPanel, todayHeight } from "./panels/TodayPanel";
 import { useTasks } from "./useTasks";
@@ -37,6 +37,12 @@ const PILLS: Record<Exclude<Mode, "expanded">, { w: number; h: number }> = {
   hud: { w: 250, h: 38 },
   charging: { w: 236, h: 38 },
 };
+
+/** Píldora de música con hora y batería (estilo «Live Activity», dos líneas). */
+const LIVE_PILL = { w: 340, h: 52 };
+const PLAYER_PILL = { w: 340, h: 54 };
+/** Ancho de cada oreja cóncava de la forma «muesca». */
+const EAR = 12;
 
 // Física de resorte para la morfología.
 const morph = { type: "spring", stiffness: 380, damping: 30, mass: 0.85 } as const;
@@ -207,6 +213,10 @@ export function Island() {
   const size = useMemo(() => {
     if (mode === "compact")
       return { w: PILLS.compact.w + (weather ? 52 : 0), h: PILLS.compact.h, r: PILLS.compact.h / 2 };
+    if (mode === "music" && settings.musicStatus) {
+      const pill = settings.musicLayout === "player" ? PLAYER_PILL : LIVE_PILL;
+      return { ...pill, r: pill.h / 2 };
+    }
     if (mode !== "expanded") return { ...PILLS[mode], r: PILLS[mode].h / 2 };
     const actionRows = (list: Activity[]) => list.reduce((n, a) => n + (a.actions?.length ? 34 : 0), 0);
     let content: number;
@@ -225,13 +235,34 @@ export function Island() {
       content = 48 + (shown.length ? shown.length * 46 + actionRows(shown) : 40);
     }
     return { w: EXPANDED_W, h: CHROME_H + content, r: 32 };
-  }, [mode, tab, media, activities, weather, shelf.items.length, shelf.dragging, showLyrics, tasks, addingTask]);
+  }, [
+    mode,
+    tab,
+    media,
+    activities,
+    weather,
+    shelf.items.length,
+    shelf.dragging,
+    showLyrics,
+    tasks,
+    addingTask,
+    settings.musicStatus,
+    settings.musicLayout,
+  ]);
 
   // Forma: píldora flotante, muesca pegada arriba o esquinas suaves.
   const shape = settings.islandShape;
   const pillTop = shape === "notch" ? 0 : TOP;
-  const radius = shape === "squircle" ? Math.min(size.r, mode === "expanded" ? 20 : 11) : size.r;
-  const topRadius = shape === "notch" ? 0 : radius;
+  const radius =
+    shape === "squircle"
+      ? Math.min(size.r, mode === "expanded" ? 20 : 11)
+      : shape === "notch"
+        ? Math.min(size.r, mode === "expanded" ? 22 : 14)
+        : size.r;
+  // La muesca se dibuja como una sola forma (clip-path) con orejas cóncavas a
+  // los lados: así cualquier fondo (degradado, vidrio, aurora…) las cubre igual.
+  const notched = shape === "notch";
+  const pillW = size.w + (notched ? EAR * 2 : 0);
 
   // En pantalla completa el Island se aparta hacia arriba. Sigue apareciendo el
   // indicador de volumen/brillo, y al llevar el cursor al borde de arriba se abre.
@@ -244,46 +275,27 @@ export function Island() {
   useEffect(() => {
     const margin = 8;
     invoke("set_island_hit_rect", {
-      x: (window.innerWidth - size.w) / 2 - margin,
+      x: (window.innerWidth - pillW) / 2 - margin,
       y: 0,
-      width: size.w + satExtra + margin * 2,
+      width: pillW + satExtra + margin * 2,
       height: hidden ? 3 : pillTop + size.h + margin,
     }).catch(() => {});
-  }, [size.w, size.h, satExtra, pillTop, hidden]);
+  }, [pillW, size.h, satExtra, pillTop, hidden]);
 
   const time = now.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", hour12: !settings.clock24 });
   const glowing = settings.ambient && (mode === "music" || (mode === "expanded" && tab === "now" && !!media));
   const wx = weather && weatherInfo(weather.code, weather.isDay);
 
   const style = settings.islandStyle;
-  // Las orejas de la muesca solo encajan con fondos de un color.
-  const ears = shape === "notch" && ["classic", "neon", "holo", "terminal", "pearl"].includes(style);
 
   return (
     <MotionConfig reducedMotion={settings.motion === "reduced" ? "always" : "user"}>
       <div className="stage" data-style={style} data-shape={shape} style={{ "--ambient": ambient } as CSSProperties}>
-        {ears && !hidden && (
-          <>
-            <motion.span
-              className="ear left"
-              style={{ left: "50%" }}
-              initial={false}
-              animate={{ x: -size.w / 2 - 12 }}
-              transition={morph}
-            />
-            <motion.span
-              className="ear right"
-              style={{ left: "50%" }}
-              initial={false}
-              animate={{ x: size.w / 2 }}
-              transition={morph}
-            />
-          </>
-        )}
         <motion.div
           ref={pillRef}
           className={[
             "pill shine",
+            notched && "notched",
             glowing && "glowing",
             shelf.dragging && "dropping",
             mode === "charging" && "is-charging",
@@ -297,14 +309,15 @@ export function Island() {
           style={{ top: pillTop }}
           initial={false}
           animate={{
-            width: size.w,
+            width: pillW,
             height: size.h,
             y: hidden ? -(size.h + pillTop + 12) : 0,
             opacity: hidden ? 0 : 1,
-            borderTopLeftRadius: topRadius,
-            borderTopRightRadius: topRadius,
-            borderBottomLeftRadius: radius,
-            borderBottomRightRadius: radius,
+            borderTopLeftRadius: notched ? 0 : radius,
+            borderTopRightRadius: notched ? 0 : radius,
+            borderBottomLeftRadius: notched ? 0 : radius,
+            borderBottomRightRadius: notched ? 0 : radius,
+            "--r": `${radius}px`,
           }}
           transition={morph}
         >
@@ -355,14 +368,7 @@ export function Island() {
                   </span>
                 )}
                 <RollingText className="time" text={time} />
-                {system?.battery ? (
-                  <span className={`battery ${system.battery.percent <= 20 && !system.battery.charging ? "low" : ""}`}>
-                    <BatteryIcon {...system.battery} />
-                    {system.battery.percent}
-                  </span>
-                ) : (
-                  <span className="battery-spacer" />
-                )}
+                {system?.battery ? <BatteryGlyph {...system.battery} /> : <span className="battery-spacer" />}
               </motion.div>
             )}
 
@@ -410,12 +416,34 @@ export function Island() {
             )}
 
             {mode === "music" && media && (
-              <motion.div key="music" className="row" {...fade}>
-                <MediaCompact
-                  media={media}
-                  visualizer={settings.visualizer}
-                  lyrics={settings.lyricsInPill ? lyrics : null}
-                />
+              <motion.div
+                key={`music-${settings.musicStatus ? settings.musicLayout : "plain"}`}
+                className={`row ${settings.musicStatus ? settings.musicLayout : ""}`}
+                {...fade}
+              >
+                {settings.musicStatus && settings.musicLayout === "player" ? (
+                  <MediaPlayer
+                    media={media}
+                    visualizer={settings.visualizer}
+                    lyrics={settings.lyricsInPill ? lyrics : null}
+                    time={<RollingText className="player-time" text={time} />}
+                    battery={system?.battery ? <BatteryGlyph {...system.battery} /> : null}
+                  />
+                ) : settings.musicStatus ? (
+                  <MediaLive
+                    media={media}
+                    visualizer={settings.visualizer}
+                    lyrics={settings.lyricsInPill ? lyrics : null}
+                    time={<RollingText className="live-time" text={time} />}
+                    battery={system?.battery ? <BatteryGlyph {...system.battery} /> : null}
+                  />
+                ) : (
+                  <MediaCompact
+                    media={media}
+                    visualizer={settings.visualizer}
+                    lyrics={settings.lyricsInPill ? lyrics : null}
+                  />
+                )}
               </motion.div>
             )}
 
@@ -520,7 +548,7 @@ export function Island() {
             <Satellite
               key={satellite.kind}
               satellite={satellite}
-              offset={size.w / 2 + SAT_GAP}
+              offset={pillW / 2 + SAT_GAP}
               size={size.h}
               top={shape === "notch" ? 4 : TOP}
               radius={shape === "squircle" ? 11 : size.h / 2}
@@ -537,6 +565,33 @@ export function Island() {
  * Burbuja que se desprende del Island cuando hay una segunda cosa en curso:
  * una actividad (con su anillo de progreso) o la música (carátula girando).
  */
+/**
+ * Batería al estilo de una barra de estado: el porcentaje va dentro del icono
+ * y cambia de color donde lo cubre el relleno (una copia del número recortada
+ * al ancho del relleno, con el color invertido).
+ */
+function BatteryGlyph({ percent, charging }: { percent: number; charging: boolean }) {
+  const low = percent <= 20 && !charging;
+  const fill = `${Math.max(10, Math.min(100, percent))}%`;
+  return (
+    <span
+      className={["batt", low && "low", charging && "charging"].filter(Boolean).join(" ")}
+      role="img"
+      aria-label={`Batería ${percent}%${charging ? ", cargando" : ""}`}
+    >
+      <span className="batt-num">{percent}</span>
+      <span className="batt-fill" style={{ width: fill }}>
+        <span className="batt-num">{percent}</span>
+      </span>
+      {charging && (
+        <svg className="batt-bolt" viewBox="0 0 10 14" aria-hidden="true">
+          <path d="M6 0 0 8h4l-1 6 6-8H5z" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 function Satellite({
   satellite,
   offset,

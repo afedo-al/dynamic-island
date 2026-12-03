@@ -1491,6 +1491,266 @@
   flex: 1;
 }
 
+/* ---------- Hora y batería en la píldora (estilo barra de estado) ---------- */
+
+/* Música con hora y batería, estilo «Live Activity»: carátula grande y dos
+   líneas (título o letra arriba; hora, artista y batería abajo). */
+/* ---------- Píldora de música «reproductor» ---------- */
+.row.player {
+  gap: 11px;
+  padding: 0 13px 4px 9px;
+}
+
+.player-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.player-text .slide-text.title {
+  height: 18px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.player-artist {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 14px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.player-artist .bars {
+  flex: none;
+  transform: scale(0.85);
+  transform-origin: left center;
+  margin-right: -4px;
+}
+
+.player-artist-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Hora arriba y batería debajo, alineadas a la derecha, como una barra de estado. */
+.player-status {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  border-left: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  padding-left: 11px;
+}
+
+.player-time {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 16px;
+}
+
+.player-status .batt.charging {
+  margin-right: 13px;
+}
+
+/* Avance de la canción: línea fina al pie, del ancho del contenido. */
+.pill-progress {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 5px;
+  height: 2.5px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.pill-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition:
+    transform 1s linear,
+    opacity 0.3s;
+}
+
+.pill-progress.paused .pill-progress-fill {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.row.live {
+  gap: 11px;
+  padding: 0 16px 0 9px;
+}
+
+.live-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.live-top,
+.live-meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.live-top {
+  gap: 10px;
+  height: 18px;
+}
+
+.live-top .slide-text.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.live-top .bars {
+  margin-right: 1px;
+}
+
+.live-meta {
+  gap: 5px;
+  height: 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 66%, transparent);
+}
+
+.live-time {
+  flex: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.live-dot {
+  flex: none;
+  opacity: 0.6;
+}
+
+.live-artist {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-meta .batt {
+  margin-left: 6px;
+}
+
+.live-meta .batt.charging {
+  margin-right: 13px;
+}
+
+.batt {
+  --batt-w: 26px;
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: var(--batt-w);
+  height: 13px;
+  margin-right: 3px;
+  border-radius: 4.5px;
+  background: color-mix(in srgb, currentColor 24%, transparent);
+  color: var(--text);
+}
+
+/* El polo de la batería. */
+.batt::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: -3px;
+  width: 2px;
+  height: 5px;
+  border-radius: 0 1.5px 1.5px 0;
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.batt-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  border-radius: 4.5px;
+  background: currentColor;
+  transition: width 0.6s ease;
+}
+
+.batt-num {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--batt-w);
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.batt > .batt-num {
+  color: var(--text);
+}
+
+/* La copia del número que cae sobre el relleno, en el color del fondo de la píldora. */
+.batt-fill .batt-num {
+  color: var(--pill-bg, #0b0b0f);
+}
+
+.batt.low {
+  color: var(--danger);
+}
+
+.batt.low .batt-fill .batt-num {
+  color: #fff;
+}
+
+.batt.charging {
+  margin-right: 15px;
+  color: var(--ok);
+}
+
+.batt.charging .batt-fill .batt-num {
+  color: #06210f;
+}
+
+.batt-bolt {
+  position: absolute;
+  top: 50%;
+  right: -12px;
+  width: 7px;
+  height: 10px;
+  transform: translateY(-50%);
+  fill: var(--ok);
+}
+
+.batt.low .batt-num {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
 /* Línea de la letra en la píldora: un poco más suave que el título. */
 .slide-text.lyric {
   font-weight: 600;
@@ -1970,20 +2230,85 @@
    Forma "muesca": orejas cóncavas que unen la píldora al borde de arriba
    ===================================================================== */
 
-.ear {
-  position: absolute;
-  top: 0;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-  background: radial-gradient(circle at var(--ear-x) 100%, transparent 11.5px, var(--pill-bg) 12px);
+/* Una sola forma, como la muesca de un teléfono: borde superior recto de lado
+   a lado, orejas que bajan en curva suave hasta el cuerpo y esquinas de abajo
+   amplias (--r). Todo con curvas de Bézier para que no haya cambios bruscos.
+   Es un recorte del propio elemento, así que sirve para cualquier fondo. */
+.pill.notched {
+  --ear: 12px;
+  /* Pegada al borde de la pantalla: sin sombras ni reflejos que dibujen una
+     línea arriba (además, el recorte las cortaría). */
+  box-shadow: none !important;
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    curve to calc(100% - var(--ear)) var(--ear) with calc(100% - var(--ear) * 0.5) 0 /
+    calc(100% - var(--ear)) calc(var(--ear) * 0.42),
+    vline to calc(100% - var(--r)),
+    curve to calc(100% - var(--ear) - var(--r)) 100% with calc(100% - var(--ear)) calc(100% - var(--r) * 0.4) /
+    calc(100% - var(--ear) - var(--r) * 0.4) 100%,
+    hline to calc(var(--ear) + var(--r)),
+    curve to var(--ear) calc(100% - var(--r)) with calc(var(--ear) + var(--r) * 0.4) 100% /
+    var(--ear) calc(100% - var(--r) * 0.4),
+    vline to var(--ear),
+    curve to 0 0 with var(--ear) calc(var(--ear) * 0.42) /
+    calc(var(--ear) * 0.5) 0,
+    close
+  );
 }
 
-.ear.left {
-  --ear-x: 0%;
+/* El contenido queda dentro del cuerpo, sin invadir las orejas. */
+.pill.notched > .row,
+.pill.notched > .expanded {
+  left: var(--ear);
+  right: var(--ear);
 }
-.ear.right {
-  --ear-x: 100%;
+
+/* Bordes de luz (vidrio, neón, holo, contorno): en la muesca siguen solo los
+   lados y la parte de abajo, y se desvanecen hacia arriba, como si la luz
+   saliera del borde de la pantalla. El anillo es la forma del cuerpo menos la
+   misma forma encogida --t (relleno «evenodd»). */
+.pill.notched::before,
+.pill.notched::after {
+  --t: 1px;
+  padding: 0;
+  border-radius: 0;
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 75%);
+  mask: linear-gradient(to bottom, transparent, #000 75%);
+  clip-path: shape(
+    evenodd from var(--ear) 0,
+    hline to calc(100% - var(--ear)),
+    vline to calc(100% - var(--r)),
+    curve to calc(100% - var(--ear) - var(--r)) 100% with calc(100% - var(--ear)) calc(100% - var(--r) * 0.4) /
+    calc(100% - var(--ear) - var(--r) * 0.4) 100%,
+    hline to calc(var(--ear) + var(--r)),
+    curve to var(--ear) calc(100% - var(--r)) with calc(var(--ear) + var(--r) * 0.4) 100% /
+    var(--ear) calc(100% - var(--r) * 0.4),
+    close,
+    move to calc(var(--ear) + var(--t)) 0,
+    hline to calc(100% - var(--ear) - var(--t)),
+    vline to calc(100% - var(--r)),
+    curve to calc(100% - var(--ear) - var(--r)) calc(100% - var(--t)) with calc(100% - var(--ear) - var(--t))
+      calc(100% - var(--t) - (var(--r) - var(--t)) * 0.4) /
+    calc(100% - var(--ear) - var(--t) - (var(--r) - var(--t)) * 0.4) calc(100% - var(--t)),
+    hline to calc(var(--ear) + var(--r)),
+    curve to calc(var(--ear) + var(--t)) calc(100% - var(--r)) with
+      calc(var(--ear) + var(--t) + (var(--r) - var(--t)) * 0.4) calc(100% - var(--t)) /
+    calc(var(--ear) + var(--t)) calc(100% - var(--t) - (var(--r) - var(--t)) * 0.4),
+    close
+  );
+}
+
+.pill.notched.neon-edge::after,
+.pill.notched.holo-edge::after {
+  --t: 1.6px;
+}
+
+/* Contorno: su borde es una sombra interior; en la muesca pasa a ser el anillo. */
+.stage[data-style="outline"] .pill.notched::before {
+  --t: 1.5px;
+  display: block;
+  background: var(--accent);
 }
 
 /* =====================================================================

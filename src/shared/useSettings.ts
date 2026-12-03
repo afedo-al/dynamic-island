@@ -32,6 +32,8 @@ export interface Settings {
   motion: "full" | "reduced";
   lyrics: boolean;
   lyricsInPill: boolean;
+  musicStatus: boolean;
+  musicLayout: MusicLayout;
   widgetA: WidgetKind;
   widgetB: WidgetKind;
   worldClockTz: string;
@@ -56,6 +58,8 @@ export type IslandStyle =
   | "pearl"
   | "terminal";
 export type IslandShape = "pill" | "notch" | "squircle";
+/** live: dos líneas tipo Live Activity · player: reproductor con barra de progreso. */
+export type MusicLayout = "live" | "player";
 export type DockStyle = "glass" | "solid" | "minimal" | "neon" | "holo" | "aurora" | "ambient" | "frost";
 export type DockLayout = "floating" | "full" | "split";
 
@@ -88,6 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: "full",
   lyrics: true,
   lyricsInPill: true,
+  musicStatus: true,
+  musicLayout: "live",
   widgetA: "worldclock",
   widgetB: "moon",
   worldClockTz: "America/New_York",

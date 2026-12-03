@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, motion, useIsPresent } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import type { MediaState } from "../shared/types";
@@ -333,6 +333,110 @@ export function MediaCompact({
       <SlideText className={`title ${lyric ? "lyric" : ""}`} text={lyric?.text ?? media.title} driver={lyric?.driver} />
       <Bars playing={media.playing} visualizer={visualizer} />
     </>
+  );
+}
+
+/**
+ * Píldora de música estilo «Live Activity»: carátula grande a la izquierda;
+ * arriba el título (o la línea de la letra) y las barras; abajo, más pequeño,
+ * la hora y el artista, con la batería alineada bajo las barras.
+ */
+export function MediaLive({
+  media,
+  visualizer = false,
+  lyrics,
+  time,
+  battery,
+}: {
+  media: MediaState;
+  visualizer?: boolean;
+  lyrics?: Lyrics | null;
+  /** La hora (ya con su animación). */
+  time: ReactNode;
+  /** Icono de batería, o null si el equipo no tiene. */
+  battery: ReactNode;
+}) {
+  const lyric = useCurrentLyric(media, lyrics);
+  return (
+    <>
+      <Artwork media={media} size={34} radius={10} glow />
+      <span className="live-text">
+        <span className="live-top">
+          <SlideText
+            className={`title live-title ${lyric ? "lyric" : ""}`}
+            text={lyric?.text ?? media.title}
+            driver={lyric?.driver}
+          />
+          <Bars playing={media.playing} visualizer={visualizer} max={13} />
+        </span>
+        <span className="live-meta">
+          {time}
+          {media.artist && (
+            <>
+              <span className="live-dot" aria-hidden="true">
+                ·
+              </span>
+              <span className="live-artist">{media.artist}</span>
+            </>
+          )}
+          {battery}
+        </span>
+      </span>
+    </>
+  );
+}
+
+/**
+ * Píldora de música estilo «reproductor» (como el Ahora suena de la pantalla
+ * bloqueada): carátula, título y artista; a la derecha la hora sobre la
+ * batería; abajo, de lado a lado, una barra fina con el avance de la canción.
+ */
+export function MediaPlayer({
+  media,
+  visualizer = false,
+  lyrics,
+  time,
+  battery,
+}: {
+  media: MediaState;
+  visualizer?: boolean;
+  lyrics?: Lyrics | null;
+  time: ReactNode;
+  battery: ReactNode;
+}) {
+  const lyric = useCurrentLyric(media, lyrics);
+  return (
+    <>
+      <Artwork media={media} size={36} radius={10} glow />
+      <span className="player-text">
+        <SlideText
+          className={`title player-title ${lyric ? "lyric" : ""}`}
+          text={lyric?.text ?? media.title}
+          driver={lyric?.driver}
+        />
+        <span className="player-artist">
+          <Bars playing={media.playing} visualizer={visualizer} max={10} />
+          <span className="player-artist-name">{media.artist || sourceName(media.source)}</span>
+        </span>
+      </span>
+      <span className="player-status">
+        {time}
+        {battery}
+      </span>
+      <PillProgress media={media} />
+    </>
+  );
+}
+
+/** Barra fina al pie de la píldora. Va aparte porque cambia cada segundo. */
+function PillProgress({ media }: { media: MediaState }) {
+  const position = usePosition(media, 1000);
+  const progress = media.durationMs > 0 ? Math.min(1, position / media.durationMs) : 0;
+  if (media.durationMs <= 0) return null;
+  return (
+    <span className={`pill-progress ${media.playing ? "" : "paused"}`} aria-hidden="true">
+      <span className="pill-progress-fill" style={{ transform: `scaleX(${progress})` }} />
+    </span>
   );
 }
 

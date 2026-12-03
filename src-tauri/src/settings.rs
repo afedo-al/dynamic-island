@@ -58,6 +58,10 @@ pub struct Settings {
     pub lyrics: bool,
     /// Mostrar la línea actual de la letra en la píldora en lugar del título.
     pub lyrics_in_pill: bool,
+    /// Mostrar la hora y la batería en la píldora mientras suena música.
+    pub music_status: bool,
+    /// Diseño de la píldora de música con hora y batería: "live" | "player".
+    pub music_layout: String,
     /// Widgets de la pestaña "Hoy" (izquierda y derecha).
     pub widget_a: String,
     pub widget_b: String,
@@ -109,6 +113,8 @@ impl Default for Settings {
             motion: "full".into(),
             lyrics: true,
             lyrics_in_pill: true,
+            music_status: true,
+            music_layout: "live".into(),
             widget_a: "worldclock".into(),
             widget_b: "moon".into(),
             world_clock_tz: "America/New_York".into(),
@@ -171,6 +177,9 @@ impl Settings {
         }
         if !["pill", "notch", "squircle"].contains(&self.island_shape.as_str()) {
             self.island_shape = d.island_shape;
+        }
+        if !["live", "player"].contains(&self.music_layout.as_str()) {
+            self.music_layout = d.music_layout.clone();
         }
         if !["full", "reduced"].contains(&self.motion.as_str()) {
             self.motion = d.motion;

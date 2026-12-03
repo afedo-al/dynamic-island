@@ -80,7 +80,7 @@ const media: MediaState = {
   artist: "Lumen Drive",
   album: "Costa nocturna",
   source: "Musica.exe",
-  playing: true,
+  playing: !params.has("paused"),
   positionMs: 47_500,
   durationMs: 214_000,
   updatedAtMs: now,
@@ -115,6 +115,8 @@ const settings: Settings = {
   ...DEFAULT_SETTINGS,
   onboarded: true,
   islandStyle: style,
+  islandShape: (params.get("shape") ?? "pill") as Settings["islandShape"],
+  musicLayout: (params.get("layout") ?? "live") as Settings["musicLayout"],
   weatherCity: "Ciudad de ejemplo",
   weatherLat: 0,
   weatherLon: 0,
@@ -124,7 +126,7 @@ const settings: Settings = {
 };
 
 const stats: SystemStats = {
-  battery: { percent: 84, charging: false },
+  battery: { percent: Number(params.get("battery") ?? 84), charging: params.has("charging") },
   cpu: 18,
   ram: 46,
   volume: { level: 0.62, muted: false },

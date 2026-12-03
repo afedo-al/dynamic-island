@@ -325,6 +325,24 @@ function IslandSection({ s, update }: Props) {
         <Row label="Letra en la píldora" hint="La línea que suena reemplaza al título mientras escuchas.">
           <Toggle on={s.lyricsInPill} onChange={(lyricsInPill) => update({ lyricsInPill })} />
         </Row>
+        <Row label="Hora y batería con música" hint="La píldora de música también muestra la hora y la batería.">
+          <Toggle on={s.musicStatus} onChange={(musicStatus) => update({ musicStatus })} />
+        </Row>
+        {s.musicStatus && (
+          <Row
+            label="Diseño de la píldora de música"
+            hint="Actividad: hora y artista bajo el título. Reproductor: barra de progreso y la hora a la derecha."
+          >
+            <Segmented
+              value={s.musicLayout}
+              options={[
+                ["live", "Actividad"],
+                ["player", "Reproductor"],
+              ]}
+              onChange={(musicLayout) => update({ musicLayout })}
+            />
+          </Row>
+        )}
       </Group>
       <Group title="Avisos">
         <Row label="Indicador de volumen" hint="El Island muestra el nivel al cambiar el volumen.">
