@@ -1,0 +1,10 @@
+/* Fondo de escritorio neutro para las capturas. */
+html,
+body {
+  background:
+    radial-gradient(1200px 700px at 15% 10%, #3b2a6e 0%, transparent 60%),
+    radial-gradient(1000px 700px at 90% 90%, #0f4c6e 0%, transparent 60%),
+    linear-gradient(160deg, #141a2e 0%, #1c1430 100%) !important;
+  min-height: 100vh;
+  margin: 0;
+}

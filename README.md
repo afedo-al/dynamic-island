@@ -17,7 +17,30 @@ El Island muestra en la parte de arriba de la pantalla lo que pasa en cada momen
 
 </div>
 
-<!-- Capturas: añadir aquí un GIF del Island y del dock (docs/demo.gif). -->
+<div align="center">
+
+<img src="docs/screenshots/pill.png" width="560" alt="La píldora del Island con la línea de la letra que suena y el visualizador">
+
+<br>
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/music.png" width="300" alt="Pestaña Música con letra sincronizada tipo karaoke"></td>
+    <td><img src="docs/screenshots/today.png" width="300" alt="Pestaña Hoy con clima, semana, reloj mundial, fase de la luna y tareas"></td>
+    <td><img src="docs/screenshots/control.png" width="300" alt="Pestaña Control con volumen, brillo, Wi-Fi, Bluetooth, batería, CPU y RAM"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Música</b> · letra sincronizada</sub></td>
+    <td align="center"><sub><b>Hoy</b> · clima, widgets y tareas</sub></td>
+    <td align="center"><sub><b>Control</b> · sistema de un vistazo</sub></td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/dock.png" width="800" alt="El dock con apps ancladas, accesos rápidos y zona de estado">
+
+<sub>Capturas generadas con datos de ejemplo (canción, letra e iconos ficticios).</sub>
+
+</div>
 
 ---
 
@@ -326,6 +349,8 @@ npm install
 npm run tauri dev      # modo desarrollo con recarga en caliente
 npm run tauri build    # instalador en src-tauri\target\release\bundle\nsis
 ```
+
+**Escaparate.** Con `npm run dev` en marcha, `http://localhost:1420/showcase.html?view=island&open=now` muestra el Island (o `view=dock`, el dock) con un backend simulado y datos de ejemplo, sin tocar el sistema. Es lo que se usa para las capturas de este README. `open` admite `today`, `now`, `calendar`, `files` y `control`, y `style` cualquier estilo del Island.
 
 > Detener `tauri dev` cierra la app de golpe. Si la barra de Windows queda oculta, ejecuta `.\scripts\restaurar-barra.ps1`.
 
