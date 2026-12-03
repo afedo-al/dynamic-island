@@ -4,6 +4,8 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+## [1.0.3] - 2026-12-03
+
 ### Arreglos
 - El dock muestra el icono y el nombre reales de las apps de Windows que corren dentro de ApplicationFrameHost (Calculadora, Configuración y otras de la Tienda), en vez de un icono genérico.
 
@@ -73,7 +75,8 @@ Primera versión pública.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
 
-[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.2...HEAD
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/afedo-al/mareola/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/afedo-al/mareola/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/afedo-al/mareola/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/afedo-al/mareola/releases/tag/v1.0.0
