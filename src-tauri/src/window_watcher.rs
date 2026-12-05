@@ -28,6 +28,17 @@ pub fn start(app: AppHandle) {
         let flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
         let _system =
             SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, None, Some(on_event), 0, 0, flags);
+        // La ventana activa, también cuando pasa a ser del propio Mareola (p. ej. al
+        // pulsar el dock con el menú Inicio abierto): así se sabe que Inicio se cerró.
+        let _active = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(on_foreground),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT,
+        );
         let _objects = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_NAMECHANGE, None, Some(on_event), 0, 0, flags);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -71,4 +82,16 @@ unsafe extern "system" fn on_event(
         crate::osd::on_show(hwnd);
     }
     DIRTY.store(true, Ordering::Relaxed);
+}
+
+unsafe extern "system" fn on_foreground(
+    _hook: HWINEVENTHOOK,
+    _event: u32,
+    hwnd: HWND,
+    _id_object: i32,
+    _id_child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    win::note_foreground(hwnd);
 }

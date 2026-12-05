@@ -2,8 +2,9 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use serde::Serialize;
@@ -34,11 +35,11 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
 use windows::Win32::UI::WindowsAndMessaging::DestroyIcon;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassLongPtrW, GetIconInfo, GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, PostMessageW, SendMessageTimeoutW,
-    SetForegroundWindow, ShowWindow, GCLP_HICON, GCLP_HICONSM, GWL_EXSTYLE, GW_OWNER, HICON, ICONINFO, ICON_BIG,
-    ICON_SMALL, ICON_SMALL2, SMTO_ABORTIFHUNG, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, WM_GETICON, WS_EX_APPWINDOW,
-    WS_EX_TOOLWINDOW,
+    EnumWindows, GetClassLongPtrW, GetClassNameW, GetForegroundWindow, GetIconInfo, GetWindow, GetWindowLongPtrW,
+    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, PostMessageW,
+    SendMessageTimeoutW, SetForegroundWindow, ShowWindow, GCLP_HICON, GCLP_HICONSM, GWL_EXSTYLE, GW_OWNER, HICON,
+    ICONINFO, ICON_BIG, ICON_SMALL, ICON_SMALL2, SMTO_ABORTIFHUNG, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, WM_GETICON,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 #[derive(Serialize, Clone, PartialEq)]
@@ -431,9 +432,48 @@ fn press_win(with: Option<VIRTUAL_KEY>) {
     }
 }
 
-/// Abre el menú Inicio simulando la tecla Windows (sin la barra nativa no hay botón).
+/// ¿El menú Inicio (o la búsqueda) está abierto? Cuándo se cerró por última vez.
+static START_OPEN: AtomicBool = AtomicBool::new(false);
+static START_CLOSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// ¿Es la ventana del menú Inicio? En Windows 11 es una CoreWindow de
+/// StartMenuExperienceHost o, en versiones recientes, de SearchHost.
+pub fn is_start_menu(h: HWND) -> bool {
+    unsafe {
+        let mut class = [0u16; 64];
+        let n = GetClassNameW(h, &mut class) as usize;
+        if String::from_utf16_lossy(&class[..n]) != "Windows.UI.Core.CoreWindow" {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let exe = exe_path(pid).to_lowercase();
+        exe.ends_with(r"\startmenuexperiencehost.exe") || exe.ends_with(r"\searchhost.exe")
+    }
+}
+
+/// Lo llama el vigilante de ventanas cada vez que cambia la ventana activa.
+pub fn note_foreground(h: HWND) {
+    if is_start_menu(h) {
+        START_OPEN.store(true, Ordering::SeqCst);
+    } else if START_OPEN.swap(false, Ordering::SeqCst) {
+        if let Ok(mut t) = START_CLOSED_AT.lock() {
+            *t = Some(Instant::now());
+        }
+    }
+}
+
+/// Abre o cierra el menú Inicio simulando la tecla Windows (sin la barra nativa
+/// no hay botón). Al pulsar el botón del dock con Inicio abierto, el propio clic
+/// ya lo cierra (Windows lo cierra al pulsar fuera); si se enviara la tecla
+/// Windows se volvería a abrir. Por eso, si se acaba de cerrar, no se hace nada.
 #[tauri::command]
 pub async fn open_start_menu() {
+    let just_closed =
+        START_CLOSED_AT.lock().ok().and_then(|t| *t).is_some_and(|t| t.elapsed() < Duration::from_millis(600));
+    if just_closed && !is_start_menu(unsafe { GetForegroundWindow() }) {
+        return;
+    }
     press_win(None);
 }
 

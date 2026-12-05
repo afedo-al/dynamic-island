@@ -4,6 +4,9 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Arreglos
+- El botón de Windows del dock abre y cierra el menú Inicio: al pulsarlo con el menú abierto ya no se vuelve a abrir.
+
 ## [1.0.6] - 2026-12-05
 
 ### Novedades
