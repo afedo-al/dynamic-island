@@ -4,6 +4,8 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+## [1.0.7] - 2026-12-05
+
 ### Arreglos
 - El botón de Windows del dock abre y cierra el menú Inicio: al pulsarlo con el menú abierto ya no se vuelve a abrir.
 
@@ -96,7 +98,8 @@ Primera versión pública.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
 
-[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.6...HEAD
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/afedo-al/mareola/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/afedo-al/mareola/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/afedo-al/mareola/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/afedo-al/mareola/compare/v1.0.3...v1.0.4
