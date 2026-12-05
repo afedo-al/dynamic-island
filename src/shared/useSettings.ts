@@ -42,7 +42,11 @@ export interface Settings {
   lowBattery: number;
   onboarded: boolean;
   autostart: boolean;
+  components: Components;
 }
+
+/** Qué se usa: Island y dock, solo el Island o solo el dock. */
+export type Components = "both" | "island" | "dock";
 
 export type WidgetKind = "weather" | "worldclock" | "moon" | "battery" | "system" | "pomodoro" | "nexttask";
 
@@ -102,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lowBattery: 20,
   onboarded: false,
   autostart: false,
+  components: "both",
 };
 
 function systemPrefersLight() {

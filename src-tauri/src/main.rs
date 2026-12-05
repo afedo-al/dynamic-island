@@ -145,8 +145,9 @@ fn main() {
                 island::init(&island)?;
             }
             let s = settings::get();
-            hotkeys::set_volume_keys(s.custom_volume_keys);
-            osd::set_enabled(s.brightness_hud);
+            apply_island(app.handle(), &s);
+            hotkeys::set_volume_keys(s.volume_keys_on());
+            osd::set_enabled(s.hide_windows_osd());
             layout_docks(app.handle().clone());
             watch_monitors(app.handle().clone());
             window_watcher::start(app.handle().clone());
@@ -192,27 +193,39 @@ fn main() {
 /// Vuelve a dejar todo como dicen los ajustes (tras un `cleanup()` que no
 /// terminó en salir, p. ej. si falló una actualización).
 pub(crate) fn restore_layout(app: &AppHandle) {
-    hotkeys::set_volume_keys(settings::get().custom_volume_keys);
-    osd::set_enabled(settings::get().brightness_hud);
+    let s = settings::get();
+    hotkeys::set_volume_keys(s.volume_keys_on());
+    osd::set_enabled(s.hide_windows_osd());
     layout_docks(app.clone());
+}
+
+/// Muestra u oculta el Island según «Qué usar».
+fn apply_island(app: &AppHandle, s: &Settings) {
+    if let Some(island) = app.get_webview_window("island") {
+        let _ = if s.island_on() { island.show() } else { island.hide() };
+    }
 }
 
 /// Reacciona a un cambio de ajustes que afecta al backend.
 pub fn apply_settings(app: &AppHandle, old: &Settings, new: &Settings) {
-    hotkeys::set_volume_keys(new.custom_volume_keys);
-    osd::set_enabled(new.brightness_hud);
+    hotkeys::set_volume_keys(new.volume_keys_on());
+    osd::set_enabled(new.hide_windows_osd());
+    if old.components != new.components {
+        apply_island(app, new);
+    }
     if old.autostart != new.autostart {
         if let Err(e) = startup::apply(new.autostart) {
             eprintln!("[inicio] {e}");
         }
     }
     if old.hide_taskbar != new.hide_taskbar
+        || old.components != new.components
         || old.dock_mode != new.dock_mode
         || old.dock_all_monitors != new.dock_all_monitors
     {
         layout_docks(app.clone());
     } else {
-        hotkeys::set_enabled(new.win_hotkeys && new.hide_taskbar);
+        hotkeys::set_enabled(new.win_hotkeys && new.taskbar_hidden());
     }
 }
 
@@ -236,12 +249,23 @@ fn layout_docks(app: AppHandle) {
         let Ok(_guard) = LAYOUT_LOCK.lock() else { return };
         let s = settings::get();
         appbar::remove();
-        if s.hide_taskbar {
+        if s.taskbar_hidden() {
             taskbar::hide();
         } else {
             taskbar::restore();
         }
-        hotkeys::set_enabled(s.win_hotkeys && s.hide_taskbar);
+        hotkeys::set_enabled(s.win_hotkeys && s.taskbar_hidden());
+
+        // «Solo Island»: sin docks (la barra de Windows ya se restauró arriba).
+        if !s.dock_on() {
+            for (label, window) in app.webview_windows() {
+                if label.starts_with("dock") {
+                    appbar::forget(&label);
+                    let _ = if label == "dock" { window.hide() } else { window.destroy() };
+                }
+            }
+            return;
+        }
         thread::sleep(Duration::from_millis(350));
 
         let primary = app.primary_monitor().ok().flatten();
@@ -353,12 +377,16 @@ fn show_settings(app: &AppHandle) {
     }
 }
 
-/// Desde la bandeja (hilo de la interfaz): crear la ventana en otro hilo.
 /// Ventana de bienvenida (primera ejecución o desde Ajustes).
+///
+/// Va siempre encima: en la primera ejecución la barra de Windows no se toca
+/// hasta terminarla, y si queda tapada por otra ventana (Windows no siempre deja
+/// que una app recién abierta tome el foco) parece que Mareola no funciona.
 fn show_welcome(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("welcome") {
         let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.set_always_on_top(true);
         let _ = w.set_focus();
         return;
     }
@@ -368,6 +396,7 @@ fn show_welcome(app: &AppHandle) {
         .resizable(false)
         .maximizable(false)
         .center()
+        .always_on_top(true)
         .focused(true)
         .build()
     {
@@ -393,6 +422,7 @@ async fn close_welcome(app: AppHandle) {
     }
 }
 
+/// Desde la bandeja (hilo de la interfaz): crear la ventana en otro hilo.
 fn show_settings_async(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || show_settings(&app));

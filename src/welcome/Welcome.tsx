@@ -3,14 +3,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import { useSettings, type Settings } from "../shared/useSettings";
 
-type Choices = Pick<Settings, "hideTaskbar" | "dockMode" | "customVolumeKeys" | "winHotkeys" | "autostart">;
+type Choices = Pick<
+  Settings,
+  "components" | "hideTaskbar" | "dockMode" | "customVolumeKeys" | "winHotkeys" | "autostart"
+>;
+type StepId = "intro" | "components" | "taskbar" | "keys" | "startup";
 
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
-const STEPS = 4;
 
 /**
  * Bienvenida de la primera ejecución. Nada del sistema se toca hasta que la
- * persona elige aquí: ocultar la barra, teclas de volumen, inicio automático.
+ * persona pulsa «Listo»: ocultar la barra, teclas de volumen, inicio automático.
+ * Vienen marcadas las opciones con las que Mareola funciona como se espera
+ * (dock en lugar de la barra, abrirse con Windows); se pueden desmarcar aquí.
  */
 export function Welcome() {
   const [settings, update] = useSettings();
@@ -18,11 +23,12 @@ export function Welcome() {
   const [dir, setDir] = useState(1);
   const [saving, setSaving] = useState(false);
   const [choices, setChoices] = useState<Choices>({
-    hideTaskbar: false,
+    components: "both",
+    hideTaskbar: true,
     dockMode: "smart",
-    customVolumeKeys: false,
+    customVolumeKeys: true,
     winHotkeys: true,
-    autostart: false,
+    autostart: true,
   });
 
   // Si ya hay ajustes guardados (al reabrir la bienvenida), partir de ellos.
@@ -30,6 +36,7 @@ export function Welcome() {
   useEffect(() => {
     if (settings.onboarded) {
       setChoices({
+        components: settings.components,
         hideTaskbar: settings.hideTaskbar,
         dockMode: settings.dockMode,
         customVolumeKeys: settings.customVolumeKeys,
@@ -40,6 +47,16 @@ export function Welcome() {
   }, [settings.onboarded]);
 
   const set = (patch: Partial<Choices>) => setChoices((c) => ({ ...c, ...patch }));
+  // El paso de la barra solo tiene sentido si se usa el dock.
+  const steps: StepId[] = [
+    "intro",
+    "components",
+    ...(choices.components !== "island" ? ["taskbar" as const] : []),
+    "keys",
+    "startup",
+  ];
+  const STEPS = steps.length;
+  const current = steps[Math.min(step, STEPS - 1)];
   const go = (to: number) => {
     setDir(to > step ? 1 : -1);
     setStep(to);
@@ -62,7 +79,7 @@ export function Welcome() {
       <main>
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.section
-            key={step}
+            key={current}
             className="step"
             custom={dir}
             initial={{ opacity: 0, x: dir * 40, filter: "blur(6px)" }}
@@ -70,10 +87,11 @@ export function Welcome() {
             exit={{ opacity: 0, x: dir * -40, filter: "blur(6px)" }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            {step === 0 && <Intro />}
-            {step === 1 && <TaskbarStep c={choices} set={set} />}
-            {step === 2 && <KeysStep c={choices} set={set} />}
-            {step === 3 && <StartupStep c={choices} set={set} />}
+            {current === "intro" && <Intro />}
+            {current === "components" && <ComponentsStep c={choices} set={set} />}
+            {current === "taskbar" && <TaskbarStep c={choices} set={set} />}
+            {current === "keys" && <KeysStep c={choices} set={set} />}
+            {current === "startup" && <StartupStep c={choices} set={set} />}
           </motion.section>
         </AnimatePresence>
       </main>
@@ -145,6 +163,38 @@ function Intro() {
   );
 }
 
+function ComponentsStep({ c, set }: StepProps) {
+  return (
+    <>
+      <h2>¿Qué quieres usar?</h2>
+      <p className="lead">El Island arriba, el dock abajo, o los dos.</p>
+      <div className="cards three">
+        <Choice
+          on={c.components === "both"}
+          onClick={() => set({ components: "both" })}
+          title="Los dos"
+          text="Island arriba, dock abajo."
+          art={<span className="art art-pair" />}
+        />
+        <Choice
+          on={c.components === "island"}
+          onClick={() => set({ components: "island" })}
+          title="Solo el Island"
+          text="Sin dock."
+          art={<span className="art art-island" />}
+        />
+        <Choice
+          on={c.components === "dock"}
+          onClick={() => set({ components: "dock" })}
+          title="Solo el dock"
+          text="Sin Island."
+          art={<span className="art" />}
+        />
+      </div>
+    </>
+  );
+}
+
 function TaskbarStep({ c, set }: StepProps) {
   return (
     <>
@@ -186,31 +236,35 @@ function TaskbarStep({ c, set }: StepProps) {
 }
 
 function KeysStep({ c, set }: StepProps) {
+  const island = c.components !== "dock";
+  const dockBar = c.components !== "island" && c.hideTaskbar;
   return (
     <>
       <h2>Teclas</h2>
       <p className="lead">La app puede encargarse de algunas teclas para que todo se vea en el Island.</p>
-      <div className="row">
+      <div className={`row ${island ? "" : "muted"}`}>
         <div>
           <strong>Teclas de volumen</strong>
-          <span>El Island muestra el volumen y deja de salir el indicador de Windows.</span>
-        </div>
-        <Toggle on={c.customVolumeKeys} onChange={(customVolumeKeys) => set({ customVolumeKeys })} />
-      </div>
-      <div className={`row ${c.hideTaskbar ? "" : "muted"}`}>
-        <div>
-          <strong>Win + 1…9</strong>
           <span>
-            {c.hideTaskbar
-              ? "Abren las apps del dock por orden."
-              : "Solo funciona si el dock reemplaza a la barra (paso anterior)."}
+            {island
+              ? "El Island muestra el volumen y deja de salir el indicador de Windows."
+              : "Solo funciona con el Island."}
           </span>
         </div>
         <Toggle
-          on={c.winHotkeys && c.hideTaskbar}
-          disabled={!c.hideTaskbar}
-          onChange={(winHotkeys) => set({ winHotkeys })}
+          on={c.customVolumeKeys && island}
+          disabled={!island}
+          onChange={(customVolumeKeys) => set({ customVolumeKeys })}
         />
+      </div>
+      <div className={`row ${dockBar ? "" : "muted"}`}>
+        <div>
+          <strong>Win + 1…9</strong>
+          <span>
+            {dockBar ? "Abren las apps del dock por orden." : "Solo funciona si el dock reemplaza a la barra."}
+          </span>
+        </div>
+        <Toggle on={c.winHotkeys && dockBar} disabled={!dockBar} onChange={(winHotkeys) => set({ winHotkeys })} />
       </div>
       <p className="note">Ninguna tecla se guarda ni se envía a ningún sitio: solo se reconocen estas combinaciones.</p>
     </>

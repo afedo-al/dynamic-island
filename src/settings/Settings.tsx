@@ -73,6 +73,19 @@ function General({ s, update }: Props) {
   return (
     <>
       <h1>General</h1>
+      <Group title="Qué usar">
+        <Row label="Mostrar" hint="Qué se ve en tu escritorio.">
+          <Segmented
+            value={s.components}
+            options={[
+              ["both", "Island y dock"],
+              ["island", "Solo Island"],
+              ["dock", "Solo dock"],
+            ]}
+            onChange={(components) => update({ components })}
+          />
+        </Row>
+      </Group>
       <Group title="Apariencia">
         <Row label="Tema" hint="Automático sigue el modo claro/oscuro de Windows.">
           <Segmented

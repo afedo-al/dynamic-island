@@ -77,6 +77,8 @@ pub struct Settings {
     pub onboarded: bool,
     /// Abrir la app al iniciar sesión en Windows.
     pub autostart: bool,
+    /// Qué se usa: "both" (Island y dock) | "island" (solo Island) | "dock" (solo dock).
+    pub components: String,
 }
 
 pub const WIDGETS: [&str; 7] = ["weather", "worldclock", "moon", "battery", "system", "pomodoro", "nexttask"];
@@ -123,6 +125,7 @@ impl Default for Settings {
             low_battery: 20,
             onboarded: false,
             autostart: false,
+            components: "both".into(),
         }
     }
 }
@@ -181,6 +184,9 @@ impl Settings {
         if !["live", "player"].contains(&self.music_layout.as_str()) {
             self.music_layout = d.music_layout.clone();
         }
+        if !["both", "island", "dock"].contains(&self.components.as_str()) {
+            self.components = d.components.clone();
+        }
         if !["full", "reduced"].contains(&self.motion.as_str()) {
             self.motion = d.motion;
         }
@@ -195,6 +201,33 @@ static SETTINGS: RwLock<Option<Settings>> = RwLock::new(None);
 
 fn file() -> Option<PathBuf> {
     crate::paths::data_file("settings.json")
+}
+
+impl Settings {
+    /// ¿Se usa el Island?
+    pub fn island_on(&self) -> bool {
+        self.components != "dock"
+    }
+
+    /// ¿Se usa el dock?
+    pub fn dock_on(&self) -> bool {
+        self.components != "island"
+    }
+
+    /// Las teclas de volumen solo las maneja la app si hay Island donde mostrarlas.
+    pub fn volume_keys_on(&self) -> bool {
+        self.custom_volume_keys && self.island_on()
+    }
+
+    /// El aviso de Windows solo se oculta si el Island muestra el suyo.
+    pub fn hide_windows_osd(&self) -> bool {
+        self.brightness_hud && self.island_on()
+    }
+
+    /// La barra de Windows solo se oculta si el dock la reemplaza.
+    pub fn taskbar_hidden(&self) -> bool {
+        self.hide_taskbar && self.dock_on()
+    }
 }
 
 pub fn load() {

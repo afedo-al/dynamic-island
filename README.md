@@ -93,7 +93,7 @@ El Island muestra en la parte de arriba de la pantalla lo que pasa en cada momen
 
 1. Descarga y abre el instalador.
 2. El instalador todavía no tiene firma de código, así que Windows puede mostrar el aviso **«Windows protegió tu PC»**. Pulsa *Más información → Ejecutar de todos modos*.
-3. La primera vez que se abre, Mareola muestra una **bienvenida** donde eliges qué puede tocar: reemplazar la barra, el modo del dock, las teclas de volumen y si se abre al iniciar Windows. **No cambia nada del sistema hasta que lo eliges.**
+3. La primera vez que se abre, Mareola muestra una **bienvenida** donde eliges qué usar (Island y dock, solo el Island o solo el dock) y qué puede tocar: reemplazar la barra, el modo del dock, las teclas de volumen y si se abre al iniciar Windows. Vienen marcadas las opciones recomendadas (el dock en lugar de la barra, las teclas de volumen y abrirse con Windows); puedes desmarcarlas. **No cambia nada del sistema hasta que pulsas «Listo».**
 
 **Actualizaciones.** Mareola busca versiones nuevas al arrancar y cada 6 horas. Cuando hay una, el Island lo avisa con el botón *Actualizar*. También puedes buscarlas en *Ajustes → General → Actualizaciones*. Los paquetes van firmados con minisign y la app rechaza cualquiera que no venga de este repositorio.
 

@@ -4,6 +4,12 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Novedades
+- Nueva opción «Qué usar» (Ajustes → General y bienvenida): Island y dock, solo el Island o solo el dock. Con solo el Island la barra de Windows se queda; con solo el dock, el volumen y el brillo vuelven a los avisos de Windows.
+
+### Cambios
+- La bienvenida de la primera ejecución se abre encima de las demás ventanas (antes podía quedar tapada y parecía que el dock y la barra de Windows convivían por error) y trae marcadas las opciones recomendadas: el dock en lugar de la barra, las teclas de volumen y abrirse al iniciar Windows. Nada se aplica hasta pulsar «Listo».
+
 ## [1.0.5] - 2026-12-04
 
 ### Arreglos
