@@ -411,7 +411,7 @@ Dependabot propone cada semana las actualizaciones de npm, Cargo y GitHub Action
 
 - **Iconos de la bandeja de otras apps**: Windows no ofrece una API pública para leerlos.
 - **Brillo de monitores externos**: necesita que el monitor tenga DDC/CI activado.
-- **Teclas de brillo (Fn)**: las gestiona el firmware del portátil, así que el aviso de Windows puede seguir apareciendo.
+- **Aviso de Windows**: con «Indicador de brillo» activado, Mareola oculta el aviso de volumen y brillo de Windows (las teclas Fn de brillo las gestiona el firmware y no se pueden interceptar). Ese mismo aviso es el que usa Windows para otros avisos rápidos, como el modo avión, que tampoco se verán; al apagar la opción o cerrar Mareola vuelve a aparecer. La primera pulsación tras abrir Mareola puede mostrar un destello.
 - **Arrastrar desde el Island**: los archivos salen de uno en uno (se pueden soltar hasta 12 a la vez).
 - **Pruebas**: sobre todo en una pantalla de 1920×1080 al 125 %. Con varios monitores y otras escalas se ha probado menos.
 

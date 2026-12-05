@@ -10,6 +10,7 @@ mod foreground;
 mod hotkeys;
 mod island;
 mod media;
+mod osd;
 mod paths;
 mod pins;
 mod previews;
@@ -54,6 +55,7 @@ pub fn is_label(target: &EventTarget, name: &str) -> bool {
 pub(crate) fn cleanup() {
     hotkeys::set_enabled(false);
     hotkeys::set_volume_keys(false);
+    osd::set_enabled(false);
     appbar::remove();
     taskbar::restore();
 }
@@ -144,6 +146,7 @@ fn main() {
             }
             let s = settings::get();
             hotkeys::set_volume_keys(s.custom_volume_keys);
+            osd::set_enabled(s.brightness_hud);
             layout_docks(app.handle().clone());
             watch_monitors(app.handle().clone());
             window_watcher::start(app.handle().clone());
@@ -190,12 +193,14 @@ fn main() {
 /// terminó en salir, p. ej. si falló una actualización).
 pub(crate) fn restore_layout(app: &AppHandle) {
     hotkeys::set_volume_keys(settings::get().custom_volume_keys);
+    osd::set_enabled(settings::get().brightness_hud);
     layout_docks(app.clone());
 }
 
 /// Reacciona a un cambio de ajustes que afecta al backend.
 pub fn apply_settings(app: &AppHandle, old: &Settings, new: &Settings) {
     hotkeys::set_volume_keys(new.custom_volume_keys);
+    osd::set_enabled(new.brightness_hud);
     if old.autostart != new.autostart {
         if let Err(e) = startup::apply(new.autostart) {
             eprintln!("[inicio] {e}");

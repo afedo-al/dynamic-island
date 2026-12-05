@@ -10,7 +10,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetForegroundWindow, GetMessageW, TranslateMessage, EVENT_OBJECT_CREATE, EVENT_OBJECT_NAMECHANGE,
-    EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
+    EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, MSG, OBJID_WINDOW, WINEVENT_OUTOFCONTEXT,
     WINEVENT_SKIPOWNPROCESS,
 };
 
@@ -66,6 +66,9 @@ unsafe extern "system" fn on_event(
     }
     if event == EVENT_SYSTEM_FOREGROUND {
         LAST_FOREGROUND.store(hwnd.0 as isize, Ordering::Relaxed);
+    }
+    if event == EVENT_OBJECT_SHOW {
+        crate::osd::on_show(hwnd);
     }
     DIRTY.store(true, Ordering::Relaxed);
 }

@@ -4,6 +4,9 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Arreglos
+- Con las teclas Fn de brillo del portátil ya solo aparece el indicador de Mareola. Esas teclas las maneja el firmware y no se pueden interceptar, así que Mareola oculta el aviso de Windows (abajo al centro) mientras «Indicador de brillo» está activado, y lo devuelve a la normalidad al cerrarse o al apagar la opción.
+
 ## [1.0.4] - 2026-12-04
 
 ### Rendimiento
