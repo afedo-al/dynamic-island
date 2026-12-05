@@ -4,6 +4,8 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+## [1.0.4] - 2026-12-04
+
 ### Rendimiento
 - Con música sonando, Mareola gasta unas 3 veces menos CPU (de ~44 % a ~13 % de un núcleo) y unas 6 veces menos en el proceso gráfico de WebView2. En pantallas de alta frecuencia (120–165 Hz) las barras del visualizador y la letra ya no se redibujan en cada fotograma: van a ritmo fijo (30 y 40 por segundo).
 
@@ -78,7 +80,8 @@ Primera versión pública.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
 
-[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.3...HEAD
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/afedo-al/mareola/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/afedo-al/mareola/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/afedo-al/mareola/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/afedo-al/mareola/compare/v1.0.0...v1.0.1
