@@ -4,6 +4,8 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+## [1.0.5] - 2026-12-04
+
 ### Arreglos
 - Con las teclas Fn de brillo del portátil ya solo aparece el indicador de Mareola. Esas teclas las maneja el firmware y no se pueden interceptar, así que Mareola oculta el aviso de Windows (abajo al centro) mientras «Indicador de brillo» está activado, y lo devuelve a la normalidad al cerrarse o al apagar la opción.
 
@@ -83,7 +85,8 @@ Primera versión pública.
 - **Actualizaciones automáticas** desde GitHub Releases, firmadas: el Island avisa cuando hay una versión nueva.
 - **API local** (`127.0.0.1:47800`) para que cualquier app o script muestre actividades con progreso y botones en el Island.
 
-[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.4...HEAD
+[Sin publicar]: https://github.com/afedo-al/mareola/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/afedo-al/mareola/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/afedo-al/mareola/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/afedo-al/mareola/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/afedo-al/mareola/compare/v1.0.1...v1.0.2
