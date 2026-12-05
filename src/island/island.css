@@ -608,10 +608,11 @@
 }
 
 /* Con audio real: la altura la marca el sonido, suavizada. */
+/* Sin transición en la altura: con una transición, cada cambio de nivel
+   animaría las barras en todos los fotogramas de la pantalla (144 por segundo
+   en una de 144 Hz). Así solo se redibujan cuando llega un nivel nuevo. */
 .bars.live span {
-  transition:
-    transform 70ms linear,
-    background 0.8s ease;
+  transition: background 0.8s ease;
 }
 
 @keyframes bar {

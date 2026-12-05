@@ -83,20 +83,17 @@ function useLineTracker(media: MediaState, lines: LyricLine[] | null) {
       setIndex(-1);
       return;
     }
-    let frame = 0;
-    let last = 0;
-    const tick = (time: number) => {
-      if (time - last >= FRAME_MS) {
-        last = time;
-        const line = currentLine(lines, positionAt(media, Date.now()) + LYRICS_LEAD_MS);
-        setIndex(line.index);
-        driver.set(line.progress);
-      }
-      // En pausa basta con calcularlo una vez.
-      if (media.playing) frame = requestAnimationFrame(tick);
+    const tick = () => {
+      const line = currentLine(lines, positionAt(media, Date.now()) + LYRICS_LEAD_MS);
+      setIndex(line.index);
+      driver.set(line.progress);
     };
-    tick(performance.now() + FRAME_MS);
-    return () => cancelAnimationFrame(frame);
+    tick();
+    // En pausa basta con calcularlo una vez. Sonando, a ritmo fijo y no en cada
+    // fotograma de la pantalla (en una de 144 Hz serían 144 veces por segundo).
+    if (!media.playing) return;
+    const timer = window.setInterval(tick, FRAME_MS);
+    return () => window.clearInterval(timer);
   }, [media, lines, driver]);
 
   return { index, driver: driver as LineDriver };

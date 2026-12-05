@@ -4,6 +4,9 @@ Todos los cambios importantes de Mareola. El formato sigue [Keep a Changelog](ht
 
 ## [Sin publicar]
 
+### Rendimiento
+- Con música sonando, Mareola gasta unas 3 veces menos CPU (de ~44 % a ~13 % de un núcleo) y unas 6 veces menos en el proceso gráfico de WebView2. En pantallas de alta frecuencia (120–165 Hz) las barras del visualizador y la letra ya no se redibujan en cada fotograma: van a ritmo fijo (30 y 40 por segundo).
+
 ## [1.0.3] - 2026-12-03
 
 ### Arreglos
